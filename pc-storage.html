@@ -1,0 +1,605 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>STORAGE | เว็บไซต์แนะนำสินค้าไอที</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Mitr:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --space-1: #05061a;
+    --space-2: #0b1040;
+    --space-3: #1a1160;
+    --ice: #bfe9ff;
+    --white: #ffffff;
+    --rgb: 170, 110, 255;          /* สีประจำหน้า STORAGE = ม่วง */
+    --font: "Mitr", "Noto Sans Thai", "Tahoma", sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    font-family: var(--font);
+    color: var(--white);
+    background: radial-gradient(ellipse at 70% 20%, var(--space-3) 0%, var(--space-2) 45%, var(--space-1) 100%) fixed;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  canvas.bg { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+  #stars { z-index: 0; }
+  #fx { z-index: 8; pointer-events: none; }
+
+  /* ===== Header ===== */
+  header {
+    position: sticky; top: 0; z-index: 6;
+    display: flex; align-items: center; gap: 18px;
+    padding: 10px 20px;
+    background: rgba(8, 10, 45, 0.55);
+    backdrop-filter: blur(8px);
+    border-bottom: 1px solid rgba(191, 233, 255, 0.14);
+  }
+  .logo { line-height: 0; flex: none; }
+  .logo img { height: 46px; width: auto; display: block; }
+
+  .btn {
+    font: inherit; font-size: .92rem; font-weight: 500;
+    text-decoration: none; border: 0; cursor: pointer;
+    padding: 8px 18px 10px; border-radius: 14px;
+    transition: transform .08s, box-shadow .08s, filter .2s;
+    white-space: nowrap;
+  }
+  .btn.white { color: #1b2155; background: #fff; box-shadow: 0 5px 0 #9aa6c9, 0 9px 16px rgba(0,0,20,.4); }
+  .btn:hover { filter: brightness(1.05); transform: translateY(-1px); }
+  .btn.white:active, .btn.white.pressed { transform: translateY(4px); box-shadow: 0 1px 0 #9aa6c9, 0 3px 8px rgba(0,0,20,.4); }
+  .btn:focus-visible { outline: 3px solid var(--ice); outline-offset: 3px; }
+
+  /* ===== Title ===== */
+  main { position: relative; z-index: 2; }
+  .wrap { width: min(1040px, 100% - 40px); margin: 0 auto; }
+
+  .title { padding: 26px 0 10px; }
+  .title h1 {
+    font-size: 2.3rem; font-weight: 500; letter-spacing: .04em; line-height: 1.2;
+    text-shadow: 0 0 6px rgba(255,255,255,.5), 0 0 24px rgba(var(--rgb), .75);
+  }
+  .title p { margin-top: 6px; font-weight: 300; font-size: .95rem; color: var(--ice); opacity: .88; }
+
+  /* ===== เนื้อหา: รูปซ้าย ข้อมูลขวา ===== */
+  .layout {
+    display: grid; grid-template-columns: 330px 1fr; gap: 28px;
+    align-items: start; padding: 12px 0 34px;
+  }
+  .side { position: sticky; top: 92px; }
+
+  .neon {
+    position: relative;
+    border-radius: 22px;
+    background: linear-gradient(135deg, rgba(var(--rgb), .13), rgba(var(--rgb), .03));
+    backdrop-filter: blur(5px);
+    box-shadow: 0 0 6px rgba(var(--rgb), .45), 0 0 18px rgba(var(--rgb), .25), inset 0 0 16px rgba(var(--rgb), .08);
+  }
+  .neon::before {
+    content: ""; position: absolute; inset: 0; border-radius: inherit; padding: 2px;
+    background: rgb(var(--rgb));
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+            mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+            mask-composite: exclude;
+    pointer-events: none;
+  }
+
+  .pic { padding: 22px; animation: bob 8s ease-in-out infinite; }
+  .pic img {
+    display: block; width: 100%; height: auto; max-height: 330px; object-fit: contain;
+    filter: drop-shadow(0 8px 14px rgba(0,0,20,.55)) drop-shadow(0 0 12px rgba(var(--rgb), .45));
+  }
+  @keyframes bob { 50% { transform: translateY(-9px); } }
+
+  .info { display: grid; gap: 22px; }
+  .panel { padding: 24px 28px; }
+  .panel h2 {
+    font-size: 1.3rem; font-weight: 500; margin-bottom: 12px;
+    padding-left: 12px; border-left: 4px solid rgb(var(--rgb));
+    text-shadow: 0 0 12px rgba(var(--rgb), .55);
+  }
+  .panel p { font-size: .95rem; font-weight: 300; line-height: 1.85; color: #e9f3ff; }
+  .panel p + p { margin-top: 10px; }
+  .panel b { font-weight: 500; color: #efe6ff; }
+
+  /* ตารางความจุ */
+  .cap { width: 100%; border-collapse: separate; border-spacing: 0 8px; margin-top: 4px; }
+  .cap th { text-align: left; font-size: .8rem; font-weight: 300; color: var(--ice); opacity: .8; padding: 0 14px 2px; }
+  .cap td { padding: 10px 14px; font-size: .93rem; font-weight: 300; background: rgba(var(--rgb), .07); transition: background .6s ease, box-shadow .6s ease; }
+  .cap td:first-child {
+    width: 120px; font-weight: 500; font-size: 1.05rem; color: rgb(var(--rgb));
+    border-radius: 12px 0 0 12px; text-shadow: 0 0 10px rgba(var(--rgb), .7);
+  }
+  .cap td:last-child { border-radius: 0 12px 12px 0; }
+  .cap tr:hover td { background: rgba(var(--rgb), .16); }
+
+  /* การ์ด DDR */
+  .ddr { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 14px; }
+  .ddr-card {
+    padding: 18px 18px 16px; border-radius: 18px;
+    border: 1.5px solid rgba(var(--rgb), .7);
+    background: linear-gradient(160deg, rgba(var(--rgb), .13), rgba(var(--rgb), .03));
+    box-shadow: 0 0 12px rgba(var(--rgb), .22);
+    transition: transform .7s cubic-bezier(.2,.7,.2,1), box-shadow .8s ease;
+  }
+  .ddr-card:hover { transform: translateY(-4px) scale(1.03); box-shadow: 0 0 26px rgba(var(--rgb), .55); }
+  .ddr-card h3 { font-size: 1.25rem; font-weight: 500; color: rgb(var(--rgb)); text-shadow: 0 0 10px rgba(var(--rgb), .7); margin-bottom: 8px; }
+  .ddr-card ul { padding-left: 18px; }
+  .ddr-card li { font-size: .88rem; font-weight: 300; line-height: 1.7; color: #e9f3ff; }
+
+  .note {
+    padding: 14px 20px; border-radius: 16px; font-size: .88rem; font-weight: 300; line-height: 1.7;
+    color: #ffe3bf; background: rgba(255,160,60,.10); border: 1.5px dashed rgba(255,170,80,.7);
+  }
+
+  /* รายการหน้าที่ */
+  .duty { list-style: none; padding: 0; display: grid; gap: 8px; }
+  .duty li {
+    position: relative; padding: 10px 16px 10px 42px; border-radius: 12px;
+    font-size: .93rem; font-weight: 300; line-height: 1.6; color: #e9f3ff;
+    background: rgba(var(--rgb), .07); transition: background .6s ease;
+  }
+  .duty li:hover { background: rgba(var(--rgb), .16); }
+  .duty li::before {
+    content: ""; position: absolute; left: 17px; top: 50%; width: 10px; height: 10px; border-radius: 50%;
+    transform: translateY(-50%); background: rgb(var(--rgb)); box-shadow: 0 0 10px rgba(var(--rgb), .95);
+  }
+  .sub-title { margin: 20px 0 6px; font-size: 1.05rem; font-weight: 500; color: #efe6ff; text-shadow: 0 0 10px rgba(var(--rgb), .55); }
+
+  /* การ์ดเปรียบเทียบ 2 ค่าย */
+  .ddr.two { grid-template-columns: repeat(2, 1fr); }
+  .ddr-card.amd { --rgb: 255, 110, 70; }
+  .prod .desc { font-size: .86rem; font-weight: 300; line-height: 1.65; color: #e9f3ff; padding: 2px 4px 0; }
+
+  /* ประเภท Storage */
+  .ddr-card h3 small { display: block; margin-top: 2px; font-size: .72rem; font-weight: 300; color: var(--ice); opacity: .85; text-shadow: none; }
+  .fit {
+    margin-top: 10px; padding: 8px 10px; border-radius: 10px;
+    font-size: .84rem; font-weight: 400; line-height: 1.55; color: #f1e9ff;
+    background: rgba(var(--rgb), .16);
+  }
+  .tscroll { overflow-x: auto; }
+  .cap.cmp { min-width: 520px; }
+  .cap.cmp td:not(:first-child), .cap.cmp th:not(:first-child) { text-align: center; }
+
+  /* สรุป */
+  .summary { padding: 18px 26px; font-size: .95rem; font-weight: 400; line-height: 1.8; color: #e9f3ff; }
+  .summary b { font-weight: 500; color: #efe6ff; }
+
+  /* ===== แนะนำสินค้า ===== */
+  .products { padding: 6px 0 72px; }
+  .products-head { text-align: center; margin-bottom: 24px; }
+  .products-head h2 {
+    font-size: 1.8rem; font-weight: 500; letter-spacing: .02em;
+    text-shadow: 0 0 6px rgba(255,255,255,.4), 0 0 24px rgba(var(--rgb), .75);
+  }
+  .products-head p { margin-top: 4px; font-weight: 300; color: var(--ice); }
+
+  .prod-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; }
+  .prod-wrap { animation: drift 8s ease-in-out infinite; }
+  .prod-wrap:nth-child(2) { animation-duration: 9.5s; animation-delay: -3s; }
+  .prod-wrap:nth-child(3) { animation-duration: 8.6s; animation-delay: -5s; }
+  @keyframes drift { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-7px); } }
+
+  .prod {
+    height: 100%; display: flex; flex-direction: column; gap: 12px;
+    padding: 22px 22px 20px;
+    transition: transform .7s cubic-bezier(.2,.7,.2,1), box-shadow .9s ease;
+  }
+  .prod:hover {
+    transform: scale(1.04);
+    box-shadow: 0 0 10px rgba(var(--rgb), .75), 0 0 38px rgba(var(--rgb), .5), inset 0 0 24px rgba(var(--rgb), .14);
+  }
+  .badge {
+    align-self: flex-start; font-size: .82rem; font-weight: 500; color: #2a0f5a;
+    padding: 5px 14px 6px; border-radius: 12px; background: #cdb2ff;
+    box-shadow: 0 3px 0 #7a44e0, 0 0 12px rgba(var(--rgb), .5);
+  }
+  .prod h3 { font-size: 1rem; font-weight: 500; line-height: 1.55; }
+  .specs { list-style: none; padding: 0; display: grid; gap: 7px; }
+  .specs li {
+    display: flex; justify-content: space-between; gap: 10px;
+    font-size: .88rem; font-weight: 300; padding: 6px 12px; border-radius: 10px;
+    background: rgba(255,255,255,.05);
+  }
+  .specs b { font-weight: 400; color: #e2d3ff; }
+  .price {
+    margin-top: auto; padding-top: 8px; text-align: right;
+    font-size: 1.65rem; font-weight: 500; color: #fff;
+    text-shadow: 0 0 12px rgba(var(--rgb), .75);
+  }
+  .price small { font-size: .78rem; font-weight: 300; color: var(--ice); margin-right: 8px; text-shadow: none; }
+  .prod-note { margin-top: 24px; text-align: center; font-size: .8rem; font-weight: 300; color: rgba(191,233,255,.7); }
+
+  /* เลื่อนลงแล้วค่อยๆ โผล่ขึ้นมา */
+  .reveal { opacity: 0; transform: translateY(22px); transition: opacity .8s ease, transform .8s cubic-bezier(.2,.7,.2,1); }
+  .reveal.in { opacity: 1; transform: none; }
+
+  /* ฉากเปลี่ยนหน้า + วงกดปุ่ม */
+  .fade { position: fixed; inset: 0; z-index: 20; pointer-events: none; background: #05061a; opacity: 1; transition: opacity .5s ease; }
+  .fade.off { opacity: 0; }
+  .ripple {
+    position: fixed; z-index: 15; pointer-events: none; border-radius: 50%;
+    border: 3px solid rgba(255,255,255,.9);
+    transform: translate(-50%, -50%) scale(0);
+    animation: ripple .6s ease-out forwards;
+  }
+  @keyframes ripple { to { transform: translate(-50%, -50%) scale(1); opacity: 0; } }
+
+  @media (max-width: 860px) {
+    .layout { grid-template-columns: 1fr; }
+    .side { position: static; width: min(300px, 100%); margin: 0 auto; }
+    .ddr, .ddr.two, .prod-grid { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 640px) {
+    .title h1 { font-size: 1.9rem; }
+    .panel { padding: 20px 18px; }
+    .logo img { height: 38px; }
+    .btn { font-size: .82rem; padding: 7px 13px 9px; }
+    .cap td:first-child { width: 80px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .pic, .prod-wrap { animation: none; }
+    .reveal { opacity: 1; transform: none; transition: none; }
+  }
+</style>
+</head>
+<body>
+
+<canvas id="stars" class="bg" aria-hidden="true"></canvas>
+<canvas id="fx" class="bg" aria-hidden="true"></canvas>
+
+<header>
+  <div class="logo"><img src="images/LOGO.png" alt="LOGO"></div>
+  <a class="btn white" id="back" href="computer.html">← กลับ COMPUTER</a>
+</header>
+
+<main>
+  <div class="wrap">
+    <section class="title">
+      <h1>STORAGE</h1>
+      <p>อุปกรณ์จัดเก็บข้อมูล</p>
+    </section>
+
+    <div class="layout">
+      <!-- ซ้าย: รูป HDD -->
+      <aside class="side">
+        <div class="neon pic">
+          <img src="images/HDD.png" alt="HDD">
+        </div>
+      </aside>
+
+      <!-- ขวา: ข้อมูล -->
+      <div class="info">
+        <section class="neon panel reveal">
+          <h2>Storage คืออะไร</h2>
+          <p><b>Storage</b> คือ อุปกรณ์ที่ใช้สำหรับจัดเก็บข้อมูลภายในคอมพิวเตอร์ เช่น ระบบปฏิบัติการ โปรแกรม รูปภาพ วิดีโอ และไฟล์ต่าง ๆ โดยข้อมูลจะยังคงอยู่แม้ปิดเครื่องแล้ว</p>
+        </section>
+
+        <section class="neon panel reveal">
+          <h2>ประเภทของ Storage ที่นิยมใช้</h2>
+          <div class="ddr">
+            <div class="ddr-card">
+              <h3>HDD <small>Hard Disk Drive</small></h3>
+              <ul>
+                <li>ใช้จานแม่เหล็กในการจัดเก็บข้อมูล</li>
+                <li>มีความจุสูงในราคาประหยัด</li>
+                <li>ความเร็วในการอ่านและเขียนข้อมูลค่อนข้างช้า</li>
+              </ul>
+              <div class="fit">เหมาะกับเก็บไฟล์จำนวนมาก</div>
+            </div>
+            <div class="ddr-card">
+              <h3>SSD <small>Solid State Drive</small></h3>
+              <ul>
+                <li>ใช้หน่วยความจำแบบ Flash Memory</li>
+                <li>ไม่มีจานหมุนและไม่มีชิ้นส่วนเคลื่อนไหว</li>
+                <li>ทำงานเร็วกว่า HDD</li>
+              </ul>
+              <div class="fit">เหมาะกับติดตั้ง Windows และโปรแกรม</div>
+            </div>
+            <div class="ddr-card">
+              <h3>M.2 NVMe SSD</h3>
+              <ul>
+                <li>เป็น SSD ที่ใช้การเชื่อมต่อผ่าน PCIe และโปรโตคอล NVMe</li>
+                <li>มีความเร็วสูงกว่า SSD SATA โดยทั่วไป</li>
+                <li>มีขนาดเล็ก ติดตั้งบนเมนบอร์ดโดยตรง</li>
+              </ul>
+              <div class="fit">เหมาะกับงานที่ต้องการความเร็วสูง</div>
+            </div>
+          </div>
+        </section>
+
+        <section class="neon panel reveal">
+          <h2>ตารางเปรียบเทียบ Storage</h2>
+          <div class="tscroll">
+            <table class="cap cmp">
+              <thead><tr><th>หัวข้อ</th><th>HDD</th><th>SSD SATA</th><th>M.2 NVMe</th></tr></thead>
+              <tbody>
+                <tr><td>ความเร็ว</td><td>ช้า</td><td>เร็ว</td><td>เร็วมาก</td></tr>
+                <tr><td>ราคา</td><td>ประหยัด</td><td>ปานกลาง</td><td>แตกต่างตามรุ่น</td></tr>
+                <tr><td>เสียงขณะทำงาน</td><td>มีเสียง</td><td>เงียบ</td><td>เงียบ</td></tr>
+                <tr><td>ความทนต่อแรงกระแทก</td><td>น้อยกว่า</td><td>ดีกว่า</td><td>ดีกว่า</td></tr>
+                <tr><td>รูปแบบ</td><td>3.5 / 2.5 นิ้ว</td><td>2.5 นิ้ว</td><td>แผ่น M.2</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="neon panel reveal">
+          <h2>ความจุของ Storage</h2>
+          <p><b>ความจุ</b> คือปริมาณพื้นที่ที่ใช้จัดเก็บข้อมูล ยิ่งมีความจุมากก็ยิ่งเก็บไฟล์ได้มากขึ้น</p>
+          <table class="cap">
+            <thead><tr><th>ความจุ</th><th>ลักษณะการใช้งาน</th></tr></thead>
+            <tbody>
+              <tr><td>128GB</td><td>งานพื้นฐานและไฟล์ขนาดเล็ก</td></tr>
+              <tr><td>256GB</td><td>ใช้งานทั่วไป</td></tr>
+              <tr><td>512GB</td><td>ใช้งานทั่วไปและติดตั้งเกม</td></tr>
+              <tr><td>1TB</td><td>เก็บไฟล์และเกมจำนวนมาก</td></tr>
+              <tr><td>2TB</td><td>เหมาะกับผู้ที่ต้องการพื้นที่จัดเก็บมาก</td></tr>
+              <tr><td>4TB ขึ้นไป</td><td>เหมาะกับงานที่มีไฟล์ขนาดใหญ่</td></tr>
+            </tbody>
+          </table>
+        </section>
+
+        <section class="neon panel reveal">
+          <h2>คำศัพท์สำคัญเกี่ยวกับ Storage</h2>
+          <table class="cap">
+            <thead><tr><th>คำศัพท์</th><th>ความหมาย</th></tr></thead>
+            <tbody>
+              <tr><td>Read Speed</td><td>ความเร็วในการอ่านข้อมูล</td></tr>
+              <tr><td>Write Speed</td><td>ความเร็วในการเขียนข้อมูล</td></tr>
+              <tr><td>SATA</td><td>รูปแบบการเชื่อมต่ออุปกรณ์จัดเก็บข้อมูล</td></tr>
+              <tr><td>NVMe</td><td>โปรโตคอลที่ช่วยให้ SSD ทำงานผ่าน PCIe ได้รวดเร็ว</td></tr>
+              <tr><td>TB (Terabyte)</td><td>หน่วยวัดความจุข้อมูล</td></tr>
+            </tbody>
+          </table>
+        </section>
+
+        <section class="neon summary reveal">
+          <b>สรุป:</b> Storage เป็นอุปกรณ์สำคัญที่ใช้เก็บข้อมูลของคอมพิวเตอร์ HDD เหมาะกับการเก็บข้อมูลจำนวนมากในราคาประหยัด ส่วน SSD และ M.2 NVMe เหมาะกับผู้ที่ต้องการความเร็วในการเปิดเครื่องและใช้งานโปรแกรม
+        </section>
+      </div>
+    </div>
+
+    <!-- แนะนำสินค้า -->
+    <section class="products">
+      <div class="products-head reveal">
+        <h2>การแนะนำสินค้า</h2>
+        <p>ตัวอย่าง Storage 3 ระดับ จากงบน้อยไปมาก</p>
+      </div>
+
+      <div class="prod-grid reveal">
+        <div class="prod-wrap">
+          <article class="neon prod">
+            <span class="badge">ระดับ 1 · งบน้อย</span>
+            <h3>ฮาร์ดดิสก์ 1TB SATA 3.5 - SATA-III HDD WD Blue</h3>
+            <ul class="specs">
+              <li>ประเภท <b>HDD</b></li>
+              <li>ความจุ <b>1TB</b></li>
+              <li>การเชื่อมต่อ <b>SATA</b></li>
+            </ul>
+            <p class="desc">เหมาะสำหรับเก็บไฟล์ รูปภาพ วิดีโอ และเอกสารจำนวนมาก</p>
+            <div class="price"><small>ราคา</small>฿899.00</div>
+          </article>
+        </div>
+
+        <div class="prod-wrap">
+          <article class="neon prod">
+            <span class="badge">ระดับ 2 · งบปานกลาง</span>
+            <h3>Crucial BX500 SSD 1TB 3D NAND SATA 2.5&quot; (7mm)</h3>
+            <ul class="specs">
+              <li>ประเภท <b>SSD SATA</b></li>
+              <li>ความจุ <b>1TB</b></li>
+              <li>ความเร็วอ่านสูงสุด <b>~540 MB/s</b></li>
+            </ul>
+            <p class="desc">เหมาะสำหรับติดตั้ง Windows เปิดโปรแกรม และเล่นเกม</p>
+            <div class="price"><small>ราคา</small>฿3,350.00</div>
+          </article>
+        </div>
+
+        <div class="prod-wrap">
+          <article class="neon prod">
+            <span class="badge">ระดับ 3 · งบสูง</span>
+            <h3>เอสเอสดี SAMSUNG 990 PRO SSD M.2</h3>
+            <ul class="specs">
+              <li>ประเภท <b>SSD M.2 NVMe</b></li>
+              <li>ความจุ <b>1TB</b></li>
+              <li>ความเร็วอ่านสูงสุด <b>7,450 MB/s</b></li>
+            </ul>
+            <p class="desc">เหมาะสำหรับเล่นเกม งานตัดต่อ และงานที่ต้องการความเร็วสูง</p>
+            <div class="price"><small>ราคา</small>฿8,990.00</div>
+          </article>
+        </div>
+      </div>
+
+      <p class="prod-note reveal">ราคาเป็นราคาอ้างอิงในช่วงที่จัดทำเว็บไซต์ อาจเปลี่ยนแปลงได้ และข้อมูลสินค้าใช้เพื่อประกอบการแนะนำเท่านั้น</p>
+    </section>
+  </div>
+</main>
+
+<div class="fade" id="fade"></div>
+
+<script>
+(function () {
+  var reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  /* ===== เปลี่ยนหน้าแบบ fade ===== */
+  var fade = document.getElementById("fade");
+  requestAnimationFrame(function () { requestAnimationFrame(function () { fade.classList.add("off"); }); });
+  function go(url) {
+    fade.classList.remove("off");
+    setTimeout(function () { window.location.href = url; }, 450);
+  }
+
+  /* ===== ปุ่มกลับ: เอฟเฟกต์กดแล้วย้อนกลับไปหน้า COMPUTER ===== */
+  var back = document.getElementById("back");
+  back.addEventListener("click", function (e) {
+    if (e.ctrlKey || e.metaKey || e.shiftKey || e.button === 1) return;
+    e.preventDefault();
+    var r = back.getBoundingClientRect();
+    var ring = document.createElement("div");
+    ring.className = "ripple";
+    ring.style.width = ring.style.height = "140px";
+    ring.style.left = (r.left + r.width / 2) + "px";
+    ring.style.top = (r.top + r.height / 2) + "px";
+    document.body.appendChild(ring);
+    back.classList.add("pressed");
+    setTimeout(function () { go("computer.html"); }, 150);
+  });
+
+  /* ===== เลื่อนลงแล้วแผงข้อมูลค่อยๆ โผล่ ===== */
+  var items = document.querySelectorAll(".reveal");
+  if ("IntersectionObserver" in window && !reduceMotion) {
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (en) {
+        if (en.isIntersecting) { en.target.classList.add("in"); io.unobserve(en.target); }
+      });
+    }, { threshold: 0.12 });
+    items.forEach(function (el) { io.observe(el); });
+  } else {
+    items.forEach(function (el) { el.classList.add("in"); });
+  }
+
+  /* ===== พื้นหลังอวกาศ (เหมือนหน้าอื่น) ===== */
+  var sc = document.getElementById("stars"), sctx = sc.getContext("2d");
+  var fc = document.getElementById("fx"),    fctx = fc.getContext("2d");
+  var W = 0, H = 0, DPR = 1, stars = [], trail = [], meteors = [];
+  var mouse = { x: -9999, y: -9999, sx: 0, sy: 0, active: false };
+
+  function resize() {
+    DPR = Math.min(window.devicePixelRatio || 1, 2);
+    W = window.innerWidth; H = window.innerHeight;
+    [sc, fc].forEach(function (c) { c.width = W * DPR; c.height = H * DPR; });
+    sctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    fctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    var count = Math.round((W * H) / 3800);
+    stars = [];
+    for (var i = 0; i < count; i++) {
+      var depth = Math.random();
+      stars.push({
+        x: Math.random() * W, y: Math.random() * H,
+        r: 0.4 + depth * 1.5, depth: depth,
+        vx: (0.01 + depth * 0.05) * (Math.random() < .5 ? -1 : 1),
+        vy: (0.008 + depth * 0.04) * (Math.random() < .5 ? -1 : 1),
+        tw: Math.random() * Math.PI * 2, twSpeed: 0.6 + Math.random() * 1.8,
+        hue: Math.random() < 0.2 ? 200 : (Math.random() < 0.15 ? 280 : 45)
+      });
+    }
+  }
+  window.addEventListener("resize", resize);
+  window.addEventListener("pointermove", function (e) {
+    mouse.x = e.clientX; mouse.y = e.clientY; mouse.active = true;
+    if (!reduceMotion && Math.random() < 0.6) {
+      trail.push({
+        x: e.clientX + (Math.random() - .5) * 8, y: e.clientY + (Math.random() - .5) * 8,
+        vx: (Math.random() - .5) * 0.6, vy: (Math.random() - .5) * 0.6 + 0.2,
+        life: 1, r: 1 + Math.random() * 2
+      });
+      if (trail.length > 70) trail.shift();
+    }
+  });
+  window.addEventListener("pointerleave", function () { mouse.active = false; });
+
+  var nextMeteor = performance.now() + 3000 + Math.random() * 3000;
+  function spawnMeteor() {
+    var ang = Math.PI * (0.12 + Math.random() * 0.17);
+    meteors.push({
+      x: W * (0.3 + Math.random() * 0.7), y: Math.random() * H * 0.5,
+      dx: -Math.cos(ang), dy: Math.sin(ang),
+      speed: 11 + Math.random() * 6, len: 70 + Math.random() * 70,
+      life: 0, dur: 0.8 + Math.random() * 0.5
+    });
+  }
+
+  var last = performance.now();
+  function frame(now) {
+    var dt = Math.min((now - last) / 16.67, 3);
+    last = now;
+    var t = now / 1000;
+
+    var tx = mouse.active ? (mouse.x / W - 0.5) : 0;
+    var ty = mouse.active ? (mouse.y / H - 0.5) : 0;
+    mouse.sx += (tx - mouse.sx) * 0.04 * dt;
+    mouse.sy += (ty - mouse.sy) * 0.04 * dt;
+
+    sctx.clearRect(0, 0, W, H);
+
+    if (mouse.active) {
+      var g = sctx.createRadialGradient(mouse.x, mouse.y, 0, mouse.x, mouse.y, 170);
+      g.addColorStop(0, "rgba(140,190,255,0.22)");
+      g.addColorStop(0.4, "rgba(110,90,255,0.10)");
+      g.addColorStop(1, "rgba(0,0,0,0)");
+      sctx.fillStyle = g;
+      sctx.fillRect(mouse.x - 170, mouse.y - 170, 340, 340);
+    }
+
+    for (var i = 0; i < stars.length; i++) {
+      var s = stars[i];
+      if (!reduceMotion) {
+        s.x += s.vx * dt; s.y += s.vy * dt;
+        if (s.x < -5) s.x = W + 5; if (s.x > W + 5) s.x = -5;
+        if (s.y < -5) s.y = H + 5; if (s.y > H + 5) s.y = -5;
+      }
+      var px = s.x - mouse.sx * 40 * s.depth;
+      var py = s.y - mouse.sy * 40 * s.depth;
+      var tw = reduceMotion ? 0.8 : 0.55 + 0.45 * Math.sin(t * s.twSpeed + s.tw);
+      var boost = 0;
+      if (mouse.active) {
+        var dx = px - mouse.x, dy = py - mouse.y, d = Math.sqrt(dx * dx + dy * dy);
+        if (d < 130) boost = 1 - d / 130;
+      }
+      var alpha = Math.min(1, tw * (0.5 + s.depth * 0.5) + boost * 0.6);
+      var size = s.r * (1 + boost * 1.2);
+      sctx.beginPath();
+      sctx.fillStyle = "hsla(" + s.hue + ",90%," + (80 + boost * 15) + "%," + alpha + ")";
+      sctx.shadowColor = "hsla(" + s.hue + ",100%,80%,1)";
+      sctx.shadowBlur = 4 + size * 3 + boost * 10;
+      sctx.arc(px, py, size, 0, Math.PI * 2);
+      sctx.fill();
+    }
+    sctx.shadowBlur = 0;
+
+    if (!reduceMotion) {
+      if (now > nextMeteor) { spawnMeteor(); nextMeteor = now + 5000 + Math.random() * 7000; }
+      for (var m = meteors.length - 1; m >= 0; m--) {
+        var mt = meteors[m];
+        mt.x += mt.dx * mt.speed * dt; mt.y += mt.dy * mt.speed * dt;
+        mt.life += (dt * 16.67 / 1000) / mt.dur;
+        if (mt.life >= 1) { meteors.splice(m, 1); continue; }
+        var a = Math.sin(mt.life * Math.PI) * 0.85;
+        var tailX = mt.x - mt.dx * mt.len, tailY = mt.y - mt.dy * mt.len;
+        var lg = sctx.createLinearGradient(tailX, tailY, mt.x, mt.y);
+        lg.addColorStop(0, "rgba(255,255,255,0)");
+        lg.addColorStop(1, "rgba(235,245,255," + a + ")");
+        sctx.strokeStyle = lg; sctx.lineWidth = 1.1; sctx.lineCap = "round";
+        sctx.beginPath(); sctx.moveTo(tailX, tailY); sctx.lineTo(mt.x, mt.y); sctx.stroke();
+      }
+    }
+
+    fctx.clearRect(0, 0, W, H);
+    for (var k = trail.length - 1; k >= 0; k--) {
+      var p = trail[k];
+      p.x += p.vx * dt; p.y += p.vy * dt; p.life -= 0.025 * dt;
+      if (p.life <= 0) { trail.splice(k, 1); continue; }
+      fctx.beginPath();
+      fctx.fillStyle = "rgba(200,225,255," + (p.life * 0.8) + ")";
+      fctx.shadowColor = "rgba(150,200,255,1)"; fctx.shadowBlur = 8;
+      fctx.arc(p.x, p.y, p.r * p.life, 0, Math.PI * 2);
+      fctx.fill();
+    }
+    fctx.shadowBlur = 0;
+
+    requestAnimationFrame(frame);
+  }
+  resize();
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

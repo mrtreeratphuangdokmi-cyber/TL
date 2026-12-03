@@ -1,0 +1,855 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RAM | เว็บไซต์แนะนำสินค้าไอที</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Mitr:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --space-1: #05061a;
+    --space-2: #0b1040;
+    --space-3: #1a1160;
+    --ice: #bfe9ff;
+    --white: #ffffff;
+    --rgb: 74, 222, 128;           /* สีประจำหน้า RAM = เขียว */
+    --font: "Mitr", "Noto Sans Thai", "Tahoma", sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    font-family: var(--font);
+    color: var(--white);
+    background: radial-gradient(ellipse at 70% 20%, var(--space-3) 0%, var(--space-2) 45%, var(--space-1) 100%) fixed;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  canvas.bg { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+  #stars { z-index: 0; }
+  #fx { z-index: 8; pointer-events: none; }
+
+  /* ===== Header ===== */
+  header {
+    position: sticky; top: 0; z-index: 6;
+    display: flex; align-items: center; gap: 18px;
+    padding: 10px 20px;
+    background: rgba(8, 10, 45, 0.55);
+    backdrop-filter: blur(8px);
+    border-bottom: 1px solid rgba(191, 233, 255, 0.14);
+  }
+  .logo { line-height: 0; flex: none; }
+  .logo img { height: 46px; width: auto; display: block; }
+
+  .btn {
+    font: inherit; font-size: .92rem; font-weight: 500;
+    text-decoration: none; border: 0; cursor: pointer;
+    padding: 8px 18px 10px; border-radius: 14px;
+    transition: transform .08s, box-shadow .08s, filter .2s;
+    white-space: nowrap;
+  }
+  .btn.white { color: #1b2155; background: #fff; box-shadow: 0 5px 0 #9aa6c9, 0 9px 16px rgba(0,0,20,.4); }
+  .btn:hover { filter: brightness(1.05); transform: translateY(-1px); }
+  .btn.white:active, .btn.white.pressed { transform: translateY(4px); box-shadow: 0 1px 0 #9aa6c9, 0 3px 8px rgba(0,0,20,.4); }
+  .btn:focus-visible { outline: 3px solid var(--ice); outline-offset: 3px; }
+
+  /* ===== Title ===== */
+  main { position: relative; z-index: 2; }
+  .wrap { width: min(1040px, 100% - 40px); margin: 0 auto; }
+
+  .title { padding: 26px 0 10px; }
+  .title h1 {
+    font-size: 2.3rem; font-weight: 500; letter-spacing: .04em; line-height: 1.2;
+    text-shadow: 0 0 6px rgba(255,255,255,.5), 0 0 24px rgba(var(--rgb), .75);
+  }
+  .title p { margin-top: 6px; font-weight: 300; font-size: .95rem; color: var(--ice); opacity: .88; }
+
+  /* ===== เนื้อหา: รูปซ้าย ข้อมูลขวา ===== */
+  .layout {
+    display: grid; grid-template-columns: 330px 1fr; gap: 28px;
+    align-items: start; padding: 12px 0 34px;
+  }
+  .side { position: sticky; top: 92px; }
+
+  .neon {
+    position: relative;
+    border-radius: 22px;
+    background: linear-gradient(135deg, rgba(var(--rgb), .13), rgba(var(--rgb), .03));
+    backdrop-filter: blur(5px);
+    box-shadow: 0 0 6px rgba(var(--rgb), .45), 0 0 18px rgba(var(--rgb), .25), inset 0 0 16px rgba(var(--rgb), .08);
+  }
+  .neon::before {
+    content: ""; position: absolute; inset: 0; border-radius: inherit; padding: 2px;
+    background: rgb(var(--rgb));
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+            mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+            mask-composite: exclude;
+    pointer-events: none;
+  }
+
+  .pic { padding: 22px; animation: bob 8s ease-in-out infinite; }
+  .pic img {
+    display: block; width: 100%; height: auto; max-height: 330px; object-fit: contain;
+    filter: drop-shadow(0 8px 14px rgba(0,0,20,.55)) drop-shadow(0 0 12px rgba(var(--rgb), .45));
+  }
+  @keyframes bob { 50% { transform: translateY(-9px); } }
+
+  .info { display: grid; gap: 22px; }
+  .panel { padding: 24px 28px; }
+  .panel h2 {
+    font-size: 1.3rem; font-weight: 500; margin-bottom: 12px;
+    padding-left: 12px; border-left: 4px solid rgb(var(--rgb));
+    text-shadow: 0 0 12px rgba(var(--rgb), .55);
+  }
+  .panel p { font-size: .95rem; font-weight: 300; line-height: 1.85; color: #e9f3ff; }
+  .panel p + p { margin-top: 10px; }
+  .panel b { font-weight: 500; color: #d6eeff; }
+
+  /* ตารางความจุ */
+  .cap { width: 100%; border-collapse: separate; border-spacing: 0 8px; margin-top: 4px; }
+  .cap th { text-align: left; font-size: .8rem; font-weight: 300; color: var(--ice); opacity: .8; padding: 0 14px 2px; }
+  .cap td { padding: 10px 14px; font-size: .93rem; font-weight: 300; background: rgba(var(--rgb), .07); transition: background .6s ease, box-shadow .6s ease; }
+  .cap td:first-child {
+    width: 120px; font-weight: 500; font-size: 1.05rem; color: rgb(var(--rgb));
+    border-radius: 12px 0 0 12px; text-shadow: 0 0 10px rgba(var(--rgb), .7);
+  }
+  .cap td:last-child { border-radius: 0 12px 12px 0; }
+  .cap tr:hover td { background: rgba(var(--rgb), .16); }
+
+  /* การ์ด DDR */
+  .ddr { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 14px; }
+  .ddr-card {
+    padding: 18px 18px 16px; border-radius: 18px;
+    border: 1.5px solid rgba(var(--rgb), .7);
+    background: linear-gradient(160deg, rgba(var(--rgb), .13), rgba(var(--rgb), .03));
+    box-shadow: 0 0 12px rgba(var(--rgb), .22);
+    transition: transform .7s cubic-bezier(.2,.7,.2,1), box-shadow .8s ease;
+  }
+  .ddr-card:hover { transform: translateY(-4px) scale(1.03); box-shadow: 0 0 26px rgba(var(--rgb), .55); }
+  .ddr-card h3 { font-size: 1.25rem; font-weight: 500; color: rgb(var(--rgb)); text-shadow: 0 0 10px rgba(var(--rgb), .7); margin-bottom: 8px; }
+  .ddr-card ul { padding-left: 18px; }
+  .ddr-card li { font-size: .88rem; font-weight: 300; line-height: 1.7; color: #e9f3ff; }
+
+  .note {
+    padding: 14px 20px; border-radius: 16px; font-size: .88rem; font-weight: 300; line-height: 1.7;
+    color: #ffe3bf; background: rgba(255,160,60,.10); border: 1.5px dashed rgba(255,170,80,.7);
+  }
+
+  /* รายการหน้าที่ */
+  .duty { list-style: none; padding: 0; display: grid; gap: 8px; }
+  .duty li {
+    position: relative; padding: 10px 16px 10px 42px; border-radius: 12px;
+    font-size: .93rem; font-weight: 300; line-height: 1.6; color: #e9f3ff;
+    background: rgba(var(--rgb), .07); transition: background .6s ease;
+  }
+  .duty li:hover { background: rgba(var(--rgb), .16); }
+  .duty li::before {
+    content: ""; position: absolute; left: 17px; top: 50%; width: 10px; height: 10px; border-radius: 50%;
+    transform: translateY(-50%); background: rgb(var(--rgb)); box-shadow: 0 0 10px rgba(var(--rgb), .95);
+  }
+  .sub-title { margin: 20px 0 6px; font-size: 1.05rem; font-weight: 500; color: #d6eeff; text-shadow: 0 0 10px rgba(var(--rgb), .55); }
+
+  /* การ์ดเปรียบเทียบ 2 ค่าย */
+  .ddr.two { grid-template-columns: repeat(2, 1fr); }
+  .ddr-card.amd { --rgb: 255, 110, 70; }
+  .prod .desc { font-size: .86rem; font-weight: 300; line-height: 1.65; color: #e9f3ff; padding: 2px 4px 0; }
+
+  /* ===== แถบเลื่อนอุปกรณ์ (แนวนอน) ===== */
+  .sec-head { margin: 30px 0 8px; text-align: center; }
+  .sec-head h2 { font-size: 1.5rem; font-weight: 500; text-shadow: 0 0 6px rgba(255,255,255,.4), 0 0 22px rgba(var(--rgb), .7); }
+  .sec-head p { margin-top: 4px; font-size: .85rem; font-weight: 300; color: var(--ice); opacity: .8; }
+
+  .wrap { width: min(1180px, 100% - 40px); }
+  .cards4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; padding: 14px 0 70px; }
+  .cwrap { animation: drift 8s ease-in-out infinite; }
+  .cwrap:nth-child(2) { animation-duration: 9.5s; animation-delay: -3s; }
+  .cwrap:nth-child(3) { animation-duration: 8.6s; animation-delay: -5s; }
+  .cwrap:nth-child(4) { animation-duration: 9.2s; animation-delay: -2s; }
+
+  .scard {
+    display: flex; flex-direction: column; gap: 12px; height: 100%; min-height: 350px;
+    padding: 26px 22px 22px; color: inherit; text-decoration: none; outline: none;
+    background: linear-gradient(135deg, rgba(var(--rgb), .15), rgba(var(--rgb), .03));
+    box-shadow: 0 0 6px rgba(var(--rgb), .45), 0 0 18px rgba(var(--rgb), .25), inset 0 0 16px rgba(var(--rgb), .08);
+    transition: transform .7s cubic-bezier(.2,.7,.2,1), box-shadow .9s ease;
+  }
+  .scard::before { background: rgb(var(--rgb)); }
+  .scard:hover, .scard:focus-visible {
+    transform: scale(1.04);
+    box-shadow: 0 0 10px rgba(var(--rgb), .8), 0 0 40px rgba(var(--rgb), .5), inset 0 0 24px rgba(var(--rgb), .14);
+  }
+  .scard:active { transform: scale(.98); transition-duration: .12s; }
+  .num {
+    position: absolute; top: 16px; right: 18px; width: 32px; height: 32px; border-radius: 10px;
+    display: grid; place-items: center; font-weight: 500; color: #0b1040; background: rgb(var(--rgb));
+    box-shadow: 0 3px 0 rgba(0,0,0,.35), 0 0 12px rgba(var(--rgb), .6);
+  }
+  .sicon {
+    width: 78px; height: 78px; border-radius: 22px; display: grid; place-items: center;
+    border: 1.5px solid rgba(var(--rgb), .75); background: rgba(var(--rgb), .1);
+    box-shadow: 0 0 16px rgba(var(--rgb), .4);
+    animation: bob2 6s ease-in-out infinite;
+  }
+  .sicon svg { width: 56%; height: 56%; fill: none; stroke: rgb(var(--rgb)); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 0 5px rgba(var(--rgb), .9)); }
+  @keyframes bob2 { 50% { transform: translateY(-6px) rotate(2deg); } }
+  .scard h3 { font-size: 1.35rem; font-weight: 500; line-height: 1.3; text-shadow: 0 0 10px rgba(var(--rgb), .6); }
+  .scard h3 small { display: block; margin-top: 2px; font-size: .82rem; font-weight: 300; color: var(--ice); text-shadow: none; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chips span {
+    padding: 4px 12px; border-radius: 999px; font-size: .8rem; font-weight: 400;
+    border: 1.5px solid rgba(var(--rgb), .8); background: rgba(var(--rgb), .1);
+  }
+  .scard p { font-size: .9rem; font-weight: 300; line-height: 1.75; color: #e9f3ff; }
+  .go { margin-top: auto; font-size: .86rem; font-weight: 400; color: rgb(var(--rgb)); text-shadow: 0 0 10px rgba(var(--rgb), .6); }
+
+  /* สรุป */
+  .summary { padding: 18px 26px; font-size: .95rem; font-weight: 400; line-height: 1.8; color: #e9f3ff; }
+  .summary b { font-weight: 500; color: #d6eeff; }
+
+  /* ===== แนะนำสินค้า ===== */
+  .products { padding: 6px 0 72px; }
+  .products-head { text-align: center; margin-bottom: 24px; }
+  .products-head h2 {
+    font-size: 1.8rem; font-weight: 500; letter-spacing: .02em;
+    text-shadow: 0 0 6px rgba(255,255,255,.4), 0 0 24px rgba(var(--rgb), .75);
+  }
+  .products-head p { margin-top: 4px; font-weight: 300; color: var(--ice); }
+
+  .prod-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; }
+  .prod-wrap { animation: drift 8s ease-in-out infinite; }
+  .prod-wrap:nth-child(2) { animation-duration: 9.5s; animation-delay: -3s; }
+  .prod-wrap:nth-child(3) { animation-duration: 8.6s; animation-delay: -5s; }
+  @keyframes drift { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-7px); } }
+
+  .prod {
+    height: 100%; display: flex; flex-direction: column; gap: 12px;
+    padding: 22px 22px 20px;
+    transition: transform .7s cubic-bezier(.2,.7,.2,1), box-shadow .9s ease;
+  }
+  .prod:hover {
+    transform: scale(1.04);
+    box-shadow: 0 0 10px rgba(var(--rgb), .75), 0 0 38px rgba(var(--rgb), .5), inset 0 0 24px rgba(var(--rgb), .14);
+  }
+  .badge {
+    align-self: flex-start; font-size: .82rem; font-weight: 500; color: #07264f;
+    padding: 5px 14px 6px; border-radius: 12px; background: #8fd4ff;
+    box-shadow: 0 3px 0 #2a74e6, 0 0 12px rgba(var(--rgb), .5);
+  }
+  .prod h3 { font-size: 1rem; font-weight: 500; line-height: 1.55; }
+  .specs { list-style: none; padding: 0; display: grid; gap: 7px; }
+  .specs li {
+    display: flex; justify-content: space-between; gap: 10px;
+    font-size: .88rem; font-weight: 300; padding: 6px 12px; border-radius: 10px;
+    background: rgba(255,255,255,.05);
+  }
+  .specs b { font-weight: 400; color: #b9e2ff; }
+  .price {
+    margin-top: auto; padding-top: 8px; text-align: right;
+    font-size: 1.65rem; font-weight: 500; color: #fff;
+    text-shadow: 0 0 12px rgba(var(--rgb), .75);
+  }
+  .price small { font-size: .78rem; font-weight: 300; color: var(--ice); margin-right: 8px; text-shadow: none; }
+  .prod-note { margin-top: 24px; text-align: center; font-size: .8rem; font-weight: 300; color: rgba(191,233,255,.7); }
+
+  /* เลื่อนลงแล้วค่อยๆ โผล่ขึ้นมา */
+  .reveal { opacity: 0; transform: translateY(22px); transition: opacity .8s ease, transform .8s cubic-bezier(.2,.7,.2,1); }
+  .reveal.in { opacity: 1; transform: none; }
+
+  /* ฉากเปลี่ยนหน้า + วงกดปุ่ม */
+  .fade { position: fixed; inset: 0; z-index: 20; pointer-events: none; background: #05061a; opacity: 1; transition: opacity .5s ease; }
+  .fade.off { opacity: 0; }
+  .ripple {
+    position: fixed; z-index: 15; pointer-events: none; border-radius: 50%;
+    border: 3px solid rgba(255,255,255,.9);
+    transform: translate(-50%, -50%) scale(0);
+    animation: ripple .6s ease-out forwards;
+  }
+  @keyframes ripple { to { transform: translate(-50%, -50%) scale(1); opacity: 0; } }
+
+  @media (max-width: 860px) {
+    .layout { grid-template-columns: 1fr; }
+    .side { position: static; width: min(300px, 100%); margin: 0 auto; }
+    .ddr, .ddr.two, .prod-grid { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 640px) {
+    .title h1 { font-size: 1.9rem; }
+    .panel { padding: 20px 18px; }
+    .logo img { height: 38px; }
+    .btn { font-size: .82rem; padding: 7px 13px 9px; }
+    .cap td:first-child { width: 80px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .pic, .prod-wrap, .sicon { animation: none; }
+    .cwrap { animation: none; }
+    .reveal { opacity: 1; transform: none; transition: none; }
+  }
+  @media (max-width: 1000px) { .cards4 { grid-template-columns: repeat(2, 1fr); } }
+  @media (max-width: 560px)  { .cards4 { grid-template-columns: 1fr; } .scard { min-height: 320px; } }
+  /* ================= หน้า RAM (เลย์เอาต์แนะนำสินค้าแบบโต้ตอบ) ================= */
+  .wrap { width: min(1120px, 100% - 40px); }
+  .tags { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+  .tags span { padding: 4px 12px; border-radius: 999px; font-size: .8rem; font-weight: 400; border: 1.5px solid rgba(var(--rgb), .8); background: rgba(var(--rgb), .1); }
+  .row { display: flex; flex-wrap: wrap; gap: 12px; }
+  .pill {
+    font: inherit; font-size: .9rem; font-weight: 500; cursor: pointer; padding: 9px 16px 11px; border-radius: 14px;
+    color: #fff; background: rgba(255,255,255,.08); border: 1.5px solid rgba(var(--rgb), .7); box-shadow: 0 4px 0 rgba(var(--rgb), .45);
+    transition: transform .1s, box-shadow .1s, background .3s, color .3s;
+  }
+  .pill:hover { background: rgba(var(--rgb), .2); }
+  .pill.on { color: #1b2155; background: #fff; border-color: #fff; box-shadow: 0 4px 0 #9aa6c9, 0 0 14px rgba(255,255,255,.45); }
+  .pill:active { transform: translateY(3px); box-shadow: 0 1px 0 #9aa6c9; }
+  .pill:focus-visible, .dchip:focus-visible { outline: 3px solid var(--ice); outline-offset: 3px; }
+  .info-card { margin-top: 14px; padding: 14px 18px; border-radius: 16px; background: rgba(var(--rgb), .1); border: 1.5px dashed rgba(var(--rgb), .6); animation: popIn .5s cubic-bezier(.3,1.2,.5,1); }
+  @keyframes popIn { from { opacity: 0; transform: translateY(10px) scale(.97); } to { opacity: 1; transform: none; } }
+  .info-card h3 { font-size: 1.08rem; font-weight: 500; text-shadow: 0 0 10px rgba(var(--rgb), .6); }
+  .info-card p { margin-top: 6px; font-size: .9rem; font-weight: 300; line-height: 1.8; color: #e9f3ff; }
+  .mbar { height: 12px; border-radius: 10px; background: rgba(255,255,255,.08); overflow: hidden; box-shadow: inset 0 0 8px rgba(0,0,0,.35); }
+  .mbar i { display: block; height: 100%; width: 0; border-radius: inherit; background: linear-gradient(90deg, rgba(var(--tc, var(--rgb)), .6), rgb(var(--tc, var(--rgb)))); box-shadow: 0 0 12px rgba(var(--tc, var(--rgb)), .9); transition: width .9s cubic-bezier(.3,1.2,.5,1); }
+
+  /* --- ฮีโร่ --- */
+  .rh { display: grid; grid-template-columns: 1.25fr 1fr; gap: 30px; align-items: center; padding: 28px 32px; }
+  .rh h2 { font-size: 1.25rem; }
+  .rh p { margin-top: 8px; }
+  .rh-pic { position: relative; display: grid; place-items: center; min-height: 200px; }
+  .rh-pic::before { content: ""; position: absolute; width: 90%; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle, rgba(var(--rgb), .3), transparent 66%); pointer-events: none; }
+  .rh-pic img { position: relative; width: min(100%, 360px); height: auto; display: block; animation: bobR 7s ease-in-out infinite; filter: drop-shadow(0 12px 16px rgba(0,0,20,.55)) drop-shadow(0 0 16px rgba(var(--rgb), .5)); }
+  @keyframes bobR { 50% { transform: translateY(-10px) rotate(1.5deg); } }
+
+  /* --- 1) ที่ปรึกษาความจุ --- */
+  .adv { display: grid; grid-template-columns: 1fr 1fr; gap: 30px; align-items: center; padding: 26px 30px; }
+  .adv h3.q { font-size: .95rem; font-weight: 400; color: rgb(var(--rgb)); margin-bottom: 10px; }
+  .stick-wrap { position: relative; display: grid; place-items: center; }
+  .stick-wrap::before { content: ""; position: absolute; width: 85%; aspect-ratio: 2.4; border-radius: 50%; background: radial-gradient(circle, rgba(var(--rgb), .25), transparent 68%); pointer-events: none; }
+  .stick-svg { position: relative; width: 100%; max-width: 460px; height: auto; overflow: visible; filter: drop-shadow(0 10px 14px rgba(0,0,20,.5)); }
+  .chipx { fill: #1b2155; stroke: rgba(150,255,190,.35); stroke-width: 2; transition: fill .5s, filter .5s; }
+  .chipx.on { fill: #4ade80; stroke: #d6ffe6; filter: drop-shadow(0 0 8px rgba(74,222,128,.9)); }
+  .ladder4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 14px; }
+  .lad { text-align: center; padding: 10px 0; border-radius: 14px; font-weight: 500; border: 1.5px solid rgba(var(--rgb), .5); background: rgba(var(--rgb), .06); transition: transform .5s cubic-bezier(.3,1.5,.5,1), background .3s, color .3s, box-shadow .4s; }
+  .lad.on { color: #1b2155; background: #fff; transform: translateY(-5px) scale(1.07); box-shadow: 0 5px 0 #9aa6c9, 0 0 20px rgba(255,255,255,.55); }
+  .reco-big { margin-top: 14px; font-size: 2.2rem; font-weight: 500; line-height: 1.1; text-shadow: 0 0 6px rgba(255,255,255,.5), 0 0 24px rgba(var(--rgb), .9); }
+  .reco-big small { font-size: .95rem; font-weight: 300; margin-left: 6px; color: var(--ice); text-shadow: none; }
+
+  /* --- 2) รุ่น DDR --- */
+  .dd { padding: 26px 30px; }
+  .ddbar { margin-top: 18px; }
+  .ddtrack { position: relative; height: 18px; border-radius: 10px; background: rgba(255,255,255,.08); box-shadow: inset 0 0 8px rgba(0,0,0,.35); }
+  .ddfill { position: absolute; top: 0; bottom: 0; border-radius: inherit; background: linear-gradient(90deg, #2fbf6a, #b8ffd4); box-shadow: 0 0 14px rgba(var(--rgb), .9); transition: left .8s cubic-bezier(.3,1.2,.5,1), width .8s cubic-bezier(.3,1.2,.5,1); }
+  .ddscale { display: flex; justify-content: space-between; margin-top: 6px; font-size: .74rem; font-weight: 300; color: var(--ice); opacity: .85; }
+  .ddlist { list-style: none; padding: 0; margin-top: 10px; display: grid; gap: 6px; }
+  .ddlist li { font-size: .88rem; font-weight: 300; line-height: 1.65; padding: 7px 12px; border-radius: 10px; background: rgba(255,255,255,.06); }
+  .warnbox { margin-top: 12px; padding: 10px 14px; border-radius: 12px; font-size: .86rem; line-height: 1.65; background: rgba(255,200,90,.12); border-left: 3px solid #ffc85a; }
+
+  /* --- 3) อ่านชื่อสินค้า --- */
+  .decode-line { display: flex; flex-wrap: wrap; gap: 10px; padding: 16px; margin-top: 12px; border-radius: 18px; background: rgba(255,255,255,.06); border: 2px solid rgba(255,255,255,.3); box-shadow: inset 0 0 20px rgba(0,0,0,.25); }
+  .dchip { font: inherit; font-size: 1.05rem; font-weight: 500; color: #fff; cursor: pointer; padding: 10px 16px; border-radius: 12px; border: 1.5px solid rgba(var(--rgb), .55); background: rgba(var(--rgb), .08); transition: transform .4s cubic-bezier(.3,1.5,.5,1), background .3s, box-shadow .4s, border-color .3s; }
+  .dchip small { display: block; font-size: .66rem; font-weight: 300; color: var(--ice); letter-spacing: .05em; }
+  .dchip:hover { transform: translateY(-3px); background: rgba(var(--rgb), .2); }
+  .dchip.on { transform: translateY(-4px) scale(1.05); border-color: #fff; background: rgba(var(--rgb), .3); box-shadow: 0 0 18px rgba(var(--rgb), .8); }
+  .todo { list-style: none; counter-reset: t; padding: 0; margin-top: 14px; display: grid; gap: 8px; }
+  .todo li { counter-increment: t; position: relative; padding: 10px 14px 10px 52px; border-radius: 12px; font-size: .88rem; font-weight: 300; line-height: 1.6; background: rgba(var(--rgb), .08); }
+  .todo li::before { content: counter(t); position: absolute; left: 12px; top: 50%; transform: translateY(-50%); width: 28px; height: 28px; border-radius: 9px; display: grid; place-items: center; font-weight: 500; color: #0b3b1f; background: rgb(var(--rgb)); box-shadow: 0 3px 0 rgba(0,0,0,.35); }
+  .todo b { font-weight: 500; color: #d5ffe6; margin-right: 4px; }
+
+  /* --- 4) แนะนำสินค้า (แถวกว้าง ชัดเจนทั้ง 3 ระดับ) --- */
+  .pcs { display: grid; gap: 20px; margin-top: 8px; }
+  .pc-wrap { animation: drift 8s ease-in-out infinite; }
+  .pc-wrap:nth-child(2) { animation-duration: 9.5s; animation-delay: -3s; }
+  .pc-wrap:nth-child(3) { animation-duration: 8.6s; animation-delay: -5s; }
+  .pc {
+    display: grid; grid-template-columns: 230px 1.25fr 1fr; gap: 26px; align-items: center; padding: 22px 28px;
+    background: linear-gradient(135deg, rgba(var(--tc), .17), rgba(var(--tc), .04));
+    box-shadow: 0 0 6px rgba(var(--tc), .45), 0 0 18px rgba(var(--tc), .25), inset 0 0 16px rgba(var(--tc), .08);
+    transition: transform .6s cubic-bezier(.3,1.3,.5,1), box-shadow .8s;
+  }
+  .pc::before { background: rgb(var(--tc)); }
+  .pc:hover { transform: scale(1.02); box-shadow: 0 0 10px rgba(var(--tc), .8), 0 0 38px rgba(var(--tc), .5), inset 0 0 24px rgba(var(--tc), .14); }
+  .pc.match { box-shadow: 0 0 12px rgba(var(--tc), .9), 0 0 44px rgba(var(--tc), .6), inset 0 0 24px rgba(var(--tc), .14); }
+  .pc .lv { display: grid; gap: 8px; }
+  .pc .tg { justify-self: start; padding: 5px 14px 6px; border-radius: 12px; font-size: .82rem; font-weight: 500; color: #0b1040; background: rgb(var(--tc)); box-shadow: 0 3px 0 rgba(0,0,0,.35), 0 0 12px rgba(var(--tc), .6); }
+  .pc .cost { font-size: 2rem; font-weight: 500; line-height: 1.15; text-shadow: 0 0 12px rgba(var(--tc), .8); }
+  .pc .lv small { font-size: .78rem; font-weight: 300; color: var(--ice); }
+  .pc h4 { font-size: .84rem; font-weight: 400; color: rgb(var(--tc)); margin-bottom: 6px; }
+  .pc h3 { font-size: 1rem; font-weight: 500; line-height: 1.55; }
+  .pc .flags { display: grid; gap: 6px; margin-top: 10px; }
+  .pc .flag { font-size: .8rem; font-weight: 400; line-height: 1.5; padding: 5px 10px; border-radius: 9px; background: rgba(255,255,255,.07); }
+  .pc .flag.ok { background: rgba(74,222,128,.2); color: #d5ffe6; }
+  .pc .flag.bad { background: rgba(255,90,100,.2); color: #ffd0d3; }
+  .pc .flag.warn { background: rgba(255,200,90,.18); color: #ffe9b8; }
+  .pc ul.sp { list-style: none; padding: 0; display: grid; gap: 6px; }
+  .pc ul.sp li { display: flex; justify-content: space-between; gap: 10px; font-size: .86rem; font-weight: 300; padding: 6px 12px; border-radius: 10px; background: rgba(255,255,255,.06); }
+  .pc ul.sp b { font-weight: 400; color: #d5ffe6; }
+  .pc .gb { margin-top: 10px; font-size: .78rem; font-weight: 300; color: var(--ice); }
+  .pc .gb div.t { margin-bottom: 5px; display: flex; justify-content: space-between; }
+  .pc .desc2 { margin-top: 10px; font-size: .88rem; font-weight: 300; line-height: 1.7; }
+  .insight { margin-top: 18px; padding: 12px 18px; border-radius: 14px; font-size: .9rem; line-height: 1.7; text-align: center; background: rgba(var(--rgb), .12); border: 1.5px dashed rgba(var(--rgb), .6); }
+
+  @media (max-width: 900px) {
+    .rh, .adv { grid-template-columns: 1fr; }
+    .rh-pic { order: -1; }
+    .pc { grid-template-columns: 1fr; gap: 14px; }
+  }
+  @media (max-width: 560px) {
+    .rh, .adv, .dd { padding: 20px 16px; }
+    .ladder4 { gap: 6px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .rh-pic img, .pc-wrap, .info-card { animation: none; }
+    .ddfill, .mbar i, .lad { transition-duration: .01s; }
+  }
+</style>
+</head>
+<body>
+
+<canvas id="stars" class="bg" aria-hidden="true"></canvas>
+<canvas id="fx" class="bg" aria-hidden="true"></canvas>
+
+<header>
+  <div class="logo"><img src="images/LOGO.png" alt="LOGO"></div>
+  <a class="btn white" id="back" href="computer.html">← กลับ COMPUTER</a>
+</header>
+
+<main>
+  <div class="wrap">
+    <section class="title">
+      <h1>RAM</h1>
+      <p>หน่วยความจำหลัก · เลือกซื้อให้ถูกรุ่น ถูกขนาด</p>
+    </section>
+
+    <section class="neon panel rh reveal" style="margin-top: 14px">
+      <div>
+        <h2>RAM คืออะไร</h2>
+        <p><b>RAM (Random Access Memory)</b> คือ หน่วยความจำหลักของคอมพิวเตอร์ ทำหน้าที่เก็บข้อมูลชั่วคราวระหว่างที่เครื่องกำลังทำงาน เช่น เปิดโปรแกรม เล่นเกม หรือใช้อินเทอร์เน็ต ยิ่งความจุมาก ก็ยิ่งเปิดโปรแกรมและทำงานหลายอย่างพร้อมกันได้ดีขึ้น</p>
+        <p>การเลือกซื้อ RAM ให้ดู <b>ความจุ</b> <b>รุ่น DDR</b> และ <b>ความเร็ว</b> ให้เหมาะกับการใช้งานและตรงกับเมนบอร์ด</p>
+        <div class="tags"><span>ความจุ (GB)</span><span>รุ่น DDR4 / DDR5</span><span>ความเร็ว (MHz)</span><span>ชุด 2 แถว (Dual Channel)</span></div>
+      </div>
+      <div class="rh-pic"><img src="images/RAM.png" alt="RAM" onerror="this.style.display='none'"></div>
+    </section>
+
+    <!-- 1) ที่ปรึกษาความจุ -->
+    <div class="sec-head reveal">
+      <h2>คุณควรใช้ RAM กี่ GB</h2>
+      <p>เลือกสิ่งที่คุณทำกับคอมพิวเตอร์ (เลือกได้หลายข้อ) แล้วดูความจุที่แนะนำ</p>
+    </div>
+    <section class="neon panel adv reveal">
+      <div>
+        <h3 class="q">คุณใช้คอมพิวเตอร์ทำอะไรบ้าง</h3>
+        <div class="row" id="tasks">
+          <button class="pill" type="button" aria-pressed="false" data-g="8">เว็บ / เอกสาร</button>
+          <button class="pill" type="button" aria-pressed="false" data-g="8">เรียนออนไลน์</button>
+          <button class="pill" type="button" aria-pressed="false" data-g="16">เปิดหลายโปรแกรมพร้อมกัน</button>
+          <button class="pill" type="button" aria-pressed="false" data-g="16">เล่นเกม</button>
+          <button class="pill" type="button" aria-pressed="false" data-g="32">ตัดต่อวิดีโอ / รูปภาพ</button>
+          <button class="pill" type="button" aria-pressed="false" data-g="64">งานมืออาชีพ (3D, จำลองระบบ)</button>
+        </div>
+        <div class="ladder4" id="ladder"><div class="lad" data-g="8">8GB</div><div class="lad" data-g="16">16GB</div><div class="lad" data-g="32">32GB</div><div class="lad" data-g="64">64GB+</div></div>
+      </div>
+      <div>
+        <div class="stick-wrap"><svg class="stick-svg" viewBox="0 0 480 150" role="img" aria-label="ภาพ RAM ที่ไฟชิปติดตามความจุที่แนะนำ">
+            <g stroke-linecap="butt"><path d="M34 128H446" stroke="#ffd34d" stroke-width="14" stroke-dasharray="9 6" fill="none"/></g>
+            <rect x="14" y="22" width="452" height="104" rx="12" fill="#14803f" stroke="#9fffc4" stroke-width="3"/>
+            <rect x="14" y="22" width="452" height="104" rx="12" fill="url(#none)" opacity="0"/>
+            <path d="M232 119 v7" stroke="#0b3b1f" stroke-width="8"/>
+            <g id="chips">
+              <rect class="chipx" x="40"  y="44" width="38" height="58" rx="6"/>
+              <rect class="chipx" x="94"  y="44" width="38" height="58" rx="6"/>
+              <rect class="chipx" x="148" y="44" width="38" height="58" rx="6"/>
+              <rect class="chipx" x="202" y="44" width="38" height="58" rx="6"/>
+              <rect class="chipx" x="256" y="44" width="38" height="58" rx="6"/>
+              <rect class="chipx" x="310" y="44" width="38" height="58" rx="6"/>
+              <rect class="chipx" x="364" y="44" width="38" height="58" rx="6"/>
+              <rect class="chipx" x="418" y="44" width="30" height="58" rx="6"/>
+            </g>
+          </svg></div>
+        <div class="reco-big" id="recoBig"></div>
+        <div class="info-card" id="recoInfo" aria-live="polite"><p id="recoText"></p></div>
+      </div>
+    </section>
+
+    <!-- 2) DDR -->
+    <div class="sec-head reveal">
+      <h2>เมนบอร์ดของคุณใช้ RAM รุ่นไหน</h2>
+      <p>RAM แต่ละรุ่น (DDR) ใช้แทนกันไม่ได้ เลือกรุ่นที่เมนบอร์ดรองรับ แล้วการ์ดสินค้าด้านล่างจะบอกว่าใช้ได้หรือไม่</p>
+    </div>
+    <section class="neon panel dd reveal">
+      <div class="row" id="ddrTabs" role="tablist">
+        <button class="pill" type="button" data-d="DDR3">DDR3</button>
+        <button class="pill on" type="button" data-d="DDR4">DDR4</button>
+        <button class="pill" type="button" data-d="DDR5">DDR5</button>
+      </div>
+      <div class="ddbar">
+        <div class="ddtrack"><div class="ddfill" id="ddFill"></div></div>
+        <div class="ddscale"><span>0</span><span>2,000</span><span>4,000</span><span>6,000 MT/s</span></div>
+      </div>
+      <div class="info-card" id="ddInfo" aria-live="polite">
+        <h3 id="ddTitle"></h3>
+        <ul class="ddlist" id="ddList"></ul>
+      </div>
+      <div class="warnbox">หมายเหตุ: ความเร็วจริงขึ้นอยู่กับรุ่นของ RAM และอุปกรณ์ที่รองรับ DDR ไม่ใช่แค่ตัวเลขยิ่งสูงยิ่งดี แต่ต้องตรงกับเมนบอร์ดและ CPU</div>
+    </section>
+
+    <!-- 3) อ่านชื่อสินค้า -->
+    <div class="sec-head reveal">
+      <h2>อ่านชื่อสินค้าให้เป็น</h2>
+      <p>กดที่แต่ละส่วนของชื่อสินค้า เพื่อดูว่าหมายถึงอะไร</p>
+    </div>
+    <section class="neon panel reveal">
+      <p class="lead" style="font-size:.9rem;font-weight:300;color:var(--ice)">ตัวอย่างชื่อสินค้า RAM ที่พบบ่อย</p>
+      <div class="decode-line" id="decode">
+        <button class="dchip on" type="button" data-k="cap"><small>ความจุรวม</small>16GB</button>
+        <button class="dchip" type="button" data-k="kit"><small>ชุด</small>(8GB x2)</button>
+        <button class="dchip" type="button" data-k="ddr"><small>รุ่น</small>DDR4</button>
+        <button class="dchip" type="button" data-k="spd"><small>ความเร็ว</small>3200MHz</button>
+      </div>
+      <div class="info-card" id="decInfo" aria-live="polite"><h3 id="decTitle"></h3><p id="decText"></p></div>
+      <ol class="todo">
+        <li><b>ตรวจรุ่น DDR</b> ของเมนบอร์ดว่ารองรับ DDR4 หรือ DDR5</li>
+        <li><b>ตรวจจำนวนสล็อตและความจุสูงสุด</b> ที่เมนบอร์ดรองรับ</li>
+        <li><b>ตรวจความเร็วที่รองรับ</b> ซื้อ RAM เร็วกว่าที่เมนบอร์ดหรือ CPU รองรับ ก็จะทำงานที่ความเร็วสูงสุดของเครื่อง</li>
+      </ol>
+    </section>
+
+    <!-- 4) แนะนำสินค้า -->
+    <div class="sec-head reveal">
+      <h2>การแนะนำสินค้า</h2>
+      <p>ตัวอย่าง RAM 3 ระดับ จากงบน้อยไปมาก ระบบจะบอกว่าตรงกับความจุที่แนะนำและเมนบอร์ดที่เลือกหรือไม่</p>
+    </div>
+    <div class="pcs reveal" id="pcs"></div>
+    <div class="insight reveal" id="insight"></div>
+    <p class="prod-note reveal">ราคาเป็นราคาอ้างอิงในช่วงที่จัดทำเว็บไซต์ อาจเปลี่ยนแปลงได้ และข้อมูลสินค้าใช้เพื่อประกอบการแนะนำเท่านั้น</p>
+
+    <section class="neon summary reveal" style="margin: 22px 0 70px">
+      <b>สรุป:</b> การเลือก RAM ให้ดูที่ 3 อย่าง คือ ความจุ (GB) ให้เหมาะกับการใช้งาน รุ่น DDR ให้ตรงกับเมนบอร์ด และความเร็วที่เมนบอร์ดกับ CPU รองรับ ทั้งความจุและรุ่น DDR มีผลต่อประสิทธิภาพของคอมพิวเตอร์ แต่ไม่จำเป็นต้องซื้อรุ่นแพงที่สุดเสมอไป
+    </section>
+  </div>
+</main>
+
+<div class="fade" id="fade"></div>
+
+<script>
+(function () {
+  var reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  /* ===== เปลี่ยนหน้าแบบ fade ===== */
+  var fade = document.getElementById("fade");
+  requestAnimationFrame(function () { requestAnimationFrame(function () { fade.classList.add("off"); }); });
+  function go(url) {
+    fade.classList.remove("off");
+    setTimeout(function () { window.location.href = url; }, 450);
+  }
+
+  /* ===== ปุ่มกลับ: เอฟเฟกต์กดแล้วย้อนกลับไปหน้า COMPUTER ===== */
+  var back = document.getElementById("back");
+  back.addEventListener("click", function (e) {
+    if (e.ctrlKey || e.metaKey || e.shiftKey || e.button === 1) return;
+    e.preventDefault();
+    var r = back.getBoundingClientRect();
+    var ring = document.createElement("div");
+    ring.className = "ripple";
+    ring.style.width = ring.style.height = "140px";
+    ring.style.left = (r.left + r.width / 2) + "px";
+    ring.style.top = (r.top + r.height / 2) + "px";
+    document.body.appendChild(ring);
+    back.classList.add("pressed");
+    setTimeout(function () { go("computer.html"); }, 150);
+  });
+
+  /* ===== เลื่อนลงแล้วแผงข้อมูลค่อยๆ โผล่ ===== */
+  var items = document.querySelectorAll(".reveal");
+  if ("IntersectionObserver" in window && !reduceMotion) {
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (en) {
+        if (en.isIntersecting) { en.target.classList.add("in"); io.unobserve(en.target); }
+      });
+    }, { threshold: 0.12 });
+    items.forEach(function (el) { io.observe(el); });
+  } else {
+    items.forEach(function (el) { el.classList.add("in"); });
+  }
+
+  /* ===== พื้นหลังอวกาศ (เหมือนหน้าอื่น) ===== */
+  var sc = document.getElementById("stars"), sctx = sc.getContext("2d");
+  var fc = document.getElementById("fx"),    fctx = fc.getContext("2d");
+  var W = 0, H = 0, DPR = 1, stars = [], trail = [], meteors = [];
+  var mouse = { x: -9999, y: -9999, sx: 0, sy: 0, active: false };
+
+  function resize() {
+    DPR = Math.min(window.devicePixelRatio || 1, 2);
+    W = window.innerWidth; H = window.innerHeight;
+    [sc, fc].forEach(function (c) { c.width = W * DPR; c.height = H * DPR; });
+    sctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    fctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    var count = Math.round((W * H) / 3800);
+    stars = [];
+    for (var i = 0; i < count; i++) {
+      var depth = Math.random();
+      stars.push({
+        x: Math.random() * W, y: Math.random() * H,
+        r: 0.4 + depth * 1.5, depth: depth,
+        vx: (0.01 + depth * 0.05) * (Math.random() < .5 ? -1 : 1),
+        vy: (0.008 + depth * 0.04) * (Math.random() < .5 ? -1 : 1),
+        tw: Math.random() * Math.PI * 2, twSpeed: 0.6 + Math.random() * 1.8,
+        hue: Math.random() < 0.2 ? 200 : (Math.random() < 0.15 ? 280 : 45)
+      });
+    }
+  }
+  window.addEventListener("resize", resize);
+  window.addEventListener("pointermove", function (e) {
+    mouse.x = e.clientX; mouse.y = e.clientY; mouse.active = true;
+    if (!reduceMotion && Math.random() < 0.6) {
+      trail.push({
+        x: e.clientX + (Math.random() - .5) * 8, y: e.clientY + (Math.random() - .5) * 8,
+        vx: (Math.random() - .5) * 0.6, vy: (Math.random() - .5) * 0.6 + 0.2,
+        life: 1, r: 1 + Math.random() * 2
+      });
+      if (trail.length > 70) trail.shift();
+    }
+  });
+  window.addEventListener("pointerleave", function () { mouse.active = false; });
+
+  var nextMeteor = performance.now() + 3000 + Math.random() * 3000;
+  function spawnMeteor() {
+    var ang = Math.PI * (0.12 + Math.random() * 0.17);
+    meteors.push({
+      x: W * (0.3 + Math.random() * 0.7), y: Math.random() * H * 0.5,
+      dx: -Math.cos(ang), dy: Math.sin(ang),
+      speed: 11 + Math.random() * 6, len: 70 + Math.random() * 70,
+      life: 0, dur: 0.8 + Math.random() * 0.5
+    });
+  }
+
+  var last = performance.now();
+  function frame(now) {
+    var dt = Math.min((now - last) / 16.67, 3);
+    last = now;
+    var t = now / 1000;
+
+    var tx = mouse.active ? (mouse.x / W - 0.5) : 0;
+    var ty = mouse.active ? (mouse.y / H - 0.5) : 0;
+    mouse.sx += (tx - mouse.sx) * 0.04 * dt;
+    mouse.sy += (ty - mouse.sy) * 0.04 * dt;
+
+    sctx.clearRect(0, 0, W, H);
+
+    if (mouse.active) {
+      var g = sctx.createRadialGradient(mouse.x, mouse.y, 0, mouse.x, mouse.y, 170);
+      g.addColorStop(0, "rgba(140,190,255,0.22)");
+      g.addColorStop(0.4, "rgba(110,90,255,0.10)");
+      g.addColorStop(1, "rgba(0,0,0,0)");
+      sctx.fillStyle = g;
+      sctx.fillRect(mouse.x - 170, mouse.y - 170, 340, 340);
+    }
+
+    for (var i = 0; i < stars.length; i++) {
+      var s = stars[i];
+      if (!reduceMotion) {
+        s.x += s.vx * dt; s.y += s.vy * dt;
+        if (s.x < -5) s.x = W + 5; if (s.x > W + 5) s.x = -5;
+        if (s.y < -5) s.y = H + 5; if (s.y > H + 5) s.y = -5;
+      }
+      var px = s.x - mouse.sx * 40 * s.depth;
+      var py = s.y - mouse.sy * 40 * s.depth;
+      var tw = reduceMotion ? 0.8 : 0.55 + 0.45 * Math.sin(t * s.twSpeed + s.tw);
+      var boost = 0;
+      if (mouse.active) {
+        var dx = px - mouse.x, dy = py - mouse.y, d = Math.sqrt(dx * dx + dy * dy);
+        if (d < 130) boost = 1 - d / 130;
+      }
+      var alpha = Math.min(1, tw * (0.5 + s.depth * 0.5) + boost * 0.6);
+      var size = s.r * (1 + boost * 1.2);
+      sctx.beginPath();
+      sctx.fillStyle = "hsla(" + s.hue + ",90%," + (80 + boost * 15) + "%," + alpha + ")";
+      sctx.shadowColor = "hsla(" + s.hue + ",100%,80%,1)";
+      sctx.shadowBlur = 4 + size * 3 + boost * 10;
+      sctx.arc(px, py, size, 0, Math.PI * 2);
+      sctx.fill();
+    }
+    sctx.shadowBlur = 0;
+
+    if (!reduceMotion) {
+      if (now > nextMeteor) { spawnMeteor(); nextMeteor = now + 5000 + Math.random() * 7000; }
+      for (var m = meteors.length - 1; m >= 0; m--) {
+        var mt = meteors[m];
+        mt.x += mt.dx * mt.speed * dt; mt.y += mt.dy * mt.speed * dt;
+        mt.life += (dt * 16.67 / 1000) / mt.dur;
+        if (mt.life >= 1) { meteors.splice(m, 1); continue; }
+        var a = Math.sin(mt.life * Math.PI) * 0.85;
+        var tailX = mt.x - mt.dx * mt.len, tailY = mt.y - mt.dy * mt.len;
+        var lg = sctx.createLinearGradient(tailX, tailY, mt.x, mt.y);
+        lg.addColorStop(0, "rgba(255,255,255,0)");
+        lg.addColorStop(1, "rgba(235,245,255," + a + ")");
+        sctx.strokeStyle = lg; sctx.lineWidth = 1.1; sctx.lineCap = "round";
+        sctx.beginPath(); sctx.moveTo(tailX, tailY); sctx.lineTo(mt.x, mt.y); sctx.stroke();
+      }
+    }
+
+    fctx.clearRect(0, 0, W, H);
+    for (var k = trail.length - 1; k >= 0; k--) {
+      var p = trail[k];
+      p.x += p.vx * dt; p.y += p.vy * dt; p.life -= 0.025 * dt;
+      if (p.life <= 0) { trail.splice(k, 1); continue; }
+      fctx.beginPath();
+      fctx.fillStyle = "rgba(200,225,255," + (p.life * 0.8) + ")";
+      fctx.shadowColor = "rgba(150,200,255,1)"; fctx.shadowBlur = 8;
+      fctx.arc(p.x, p.y, p.r * p.life, 0, Math.PI * 2);
+      fctx.fill();
+    }
+    fctx.shadowBlur = 0;
+
+    requestAnimationFrame(frame);
+  }
+  resize();
+  requestAnimationFrame(frame);
+})();
+</script>
+<script>
+/* ===== หน้า RAM ===== */
+(function () {
+  var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  function $(id) { return document.getElementById(id); }
+  function clearAnim(el) { el.style.animation = "none"; void el.offsetWidth; el.style.animation = ""; }
+  function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; }
+
+  /* ข้อมูลสินค้า (ราคาและรุ่นตามที่ผู้จัดทำระบุ) */
+  var products = [
+    { b: "ระดับ 1 · งบน้อย", name: "ADATA DDR4U-DIMM3200-8GB (AD4U32008G22-SGN)", ddr: "DDR4", gb: 8, kit: "แถวเดียว 8GB", speed: "3200MHz", price: 2470, tc: "74, 222, 128", desc: "เหมาะกับงานเอกสาร เว็บ และเรียนออนไลน์ งบประหยัด" },
+    { b: "ระดับ 2 · งบปานกลาง", name: "16GB (8GBx2) DDR4 3200MHz RAM (หน่วยความจำ) CORSAIR VENGEANCE", ddr: "DDR4", gb: 16, kit: "ชุด 2 แถว (8GB × 2)", speed: "3200MHz", price: 4990, tc: "70, 170, 255", desc: "ชุด 2 แถวใช้ Dual Channel ได้ ลงตัวสำหรับเล่นเกมและเปิดหลายโปรแกรม" },
+    { b: "ระดับ 3 · งบสูง", name: "32GB (16GBx2) DDR5 4800MHz RAM (หน่วยความจำ) CORSAIR VENGEANCE", ddr: "DDR5", gb: 32, kit: "ชุด 2 แถว (16GB × 2)", speed: "4800MHz", price: 14400, tc: "170, 110, 255", desc: "รุ่น DDR5 ความจุสูง เหมาะกับตัดต่อ และเครื่องรุ่นใหม่ที่รองรับ DDR5" }
+  ];
+
+  /* ---- 1) ที่ปรึกษาความจุ ---- */
+  var STEPS = [8, 16, 32, 64];
+  var recTexts = {
+    8:  "เพียงพอสำหรับงานเอกสาร เว็บ และเรียนออนไลน์ แต่ถ้าเปิดหลายโปรแกรมพร้อมกัน อาจเริ่มหน่วง",
+    16: "ลงตัวสำหรับคนส่วนใหญ่ เล่นเกมและเปิดหลายโปรแกรมพร้อมกันได้สบาย",
+    32: "เหมาะกับงานตัดต่อและงานที่ใช้หน่วยความจำสูง",
+    64: "สำหรับงานระดับมืออาชีพและงานเฉพาะทาง ที่ใช้หน่วยความจำจำนวนมาก"
+  };
+  var tasks = document.querySelectorAll("#tasks .pill"), lads = document.querySelectorAll(".lad"), chips = document.querySelectorAll(".chipx");
+  var rec = 8;
+  function computeRec() {
+    var mx = 8, n = 0;
+    tasks.forEach(function (t) { if (t.getAttribute("aria-pressed") === "true") { n++; mx = Math.max(mx, parseInt(t.getAttribute("data-g"), 10)); } });
+    var i = STEPS.indexOf(mx);
+    if (n >= 4 && i < STEPS.length - 1) i++;     // เลือกหลายงานพร้อมกัน เผื่อไว้อีกขั้น
+    return { gb: STEPS[i], n: n };
+  }
+  function updateRec() {
+    var r = computeRec(); rec = r.gb;
+    lads.forEach(function (l) { l.classList.toggle("on", parseInt(l.getAttribute("data-g"), 10) === rec); });
+    var lit = [2, 4, 6, 8][STEPS.indexOf(rec)];
+    chips.forEach(function (c, i) { c.classList.toggle("on", i < lit); });
+    var big = $("recoBig"); big.textContent = "แนะนำ " + rec + (rec === 64 ? "GB ขึ้นไป" : "GB");
+    $("recoText").textContent = (r.n === 0 ? "ยังไม่ได้เลือกการใช้งาน ปัจจุบันแนะนำให้เริ่มที่ 8GB เป็นอย่างน้อย " : "") + recTexts[rec] + (r.n >= 4 ? " (เลือกหลายงานพร้อมกัน จึงเผื่อความจุเพิ่มอีกขั้น)" : "");
+    clearAnim($("recoInfo"));
+    renderCards();
+  }
+  tasks.forEach(function (t) {
+    t.addEventListener("click", function () {
+      var on = t.getAttribute("aria-pressed") !== "true";
+      t.setAttribute("aria-pressed", on ? "true" : "false"); t.classList.toggle("on", on);
+      updateRec();
+    });
+  });
+
+  /* ---- 2) DDR ---- */
+  var ddrData = {
+    DDR3: { t: "DDR3", lo: 800, hi: 2133, list: ["เป็นแรมรุ่นเก่า", "ความเร็วโดยทั่วไป 800–2133 MT/s", "ใช้กับคอมพิวเตอร์รุ่นเก่า"] },
+    DDR4: { t: "DDR4", lo: 2133, hi: 3200, list: ["พัฒนาต่อจาก DDR3", "ความเร็วโดยทั่วไป 2133–3200 MT/s", "ประหยัดพลังงานและทำงานเร็วขึ้น"] },
+    DDR5: { t: "DDR5", lo: 4800, hi: 6400, list: ["เป็นแรมรุ่นใหม่กว่า DDR4", "ความเร็วเริ่มต้น 4800 MT/s (แถบแสดงถึง 6,400 เพื่อให้เห็นภาพ)", "รองรับความจุสูงและมีประสิทธิภาพดีขึ้น"] }
+  };
+  var ddr = "DDR4", MAXS = 6400;
+  var ddTabs = document.querySelectorAll("#ddrTabs .pill");
+  function showDdr(k) {
+    ddr = k;
+    ddTabs.forEach(function (b) { b.classList.toggle("on", b.getAttribute("data-d") === k); });
+    var d = ddrData[k];
+    var f = $("ddFill"); f.style.left = (d.lo / MAXS * 100) + "%"; f.style.width = ((d.hi - d.lo) / MAXS * 100) + "%";
+    $("ddTitle").textContent = d.t + " ทำงานที่ช่วงความเร็วประมาณนี้";
+    var ul = $("ddList"); ul.textContent = ""; d.list.forEach(function (x) { ul.appendChild(el("li", "", x)); });
+    clearAnim($("ddInfo"));
+    renderCards();
+  }
+  ddTabs.forEach(function (b) { b.addEventListener("click", function () { showDdr(b.getAttribute("data-d")); }); });
+
+  /* ---- 3) อ่านชื่อสินค้า ---- */
+  var dec = {
+    cap: { t: "16GB — ความจุรวมของชุด", d: "คือปริมาณหน่วยความจำทั้งหมดที่ได้เมื่อรวมทุกแถวในชุด ยิ่งมากเปิดหลายโปรแกรมพร้อมกันได้ดี ควรเลือกให้เหมาะกับการใช้งานของคุณ" },
+    kit: { t: "(8GB x2) — ชุด 2 แถว", d: "หมายถึงในกล่องมี RAM 2 แถว แถวละ 8GB เมื่อติดตั้งคู่กัน เมนบอร์ดส่วนใหญ่จะทำงานแบบ Dual Channel ซึ่งส่งข้อมูลได้เร็วกว่าการใช้แถวเดียว ต้องมีสล็อต RAM อย่างน้อย 2 ช่อง" },
+    ddr: { t: "DDR4 — รุ่นของ RAM", d: "บอกรุ่นเทคโนโลยีของ RAM ซึ่งต้องตรงกับเมนบอร์ด DDR4 กับ DDR5 ใช้แทนกันไม่ได้ เพราะรูปแบบขาและการทำงานต่างกัน" },
+    spd: { t: "3200MHz — ความเร็ว", d: "บอกความเร็วของ RAM ตัวเลขบนกล่องมักหมายถึง MT/s ยิ่งสูงยิ่งเร็ว แต่เมนบอร์ดและ CPU ต้องรองรับ ถ้าไม่รองรับ RAM จะทำงานที่ความเร็วต่ำลงตามเครื่อง" }
+  };
+  var dch = document.querySelectorAll("#decode .dchip");
+  function showDec(k) {
+    dch.forEach(function (c) { c.classList.toggle("on", c.getAttribute("data-k") === k); });
+    $("decTitle").textContent = dec[k].t; $("decText").textContent = dec[k].d; clearAnim($("decInfo"));
+  }
+  dch.forEach(function (c) { c.addEventListener("click", function () { showDec(c.getAttribute("data-k")); }); });
+  showDec("cap");
+
+  /* ---- 4) การ์ดสินค้า ---- */
+  var box = $("pcs"), maxPer = 0;
+  products.forEach(function (p) { p.per = p.price / p.gb; maxPer = Math.max(maxPer, p.per); });
+  function money(n) { return n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+  var built = false, cardEls = [];
+  function buildCards() {
+    products.forEach(function (p, i) {
+      var wrap = el("div", "pc-wrap"), a = el("article", "neon pc"); a.style.setProperty("--tc", p.tc);
+
+      var lv = el("div", "lv");
+      lv.appendChild(el("span", "tg", p.b));
+      lv.appendChild(el("div", "cost", "฿" + money(p.price)));
+      lv.appendChild(el("small", "", "ราคาอ้างอิง"));
+      a.appendChild(lv);
+
+      var mid = el("div");
+      mid.appendChild(el("h4", "", "สินค้าที่แนะนำ"));
+      mid.appendChild(el("h3", "", p.name));
+      var flags = el("div", "flags"); mid.appendChild(flags);
+      mid.appendChild(el("p", "desc2", p.desc));
+      a.appendChild(mid);
+
+      var right = el("div");
+      right.appendChild(el("h4", "", "สเปก"));
+      var ul = el("ul", "sp");
+      [["ประเภท", p.ddr], ["ความจุ", p.kit], ["ความเร็ว", p.speed]].forEach(function (r) {
+        var li = el("li", "", r[0] + " "); li.appendChild(el("b", "", r[1])); ul.appendChild(li);
+      });
+      right.appendChild(ul);
+      var gb = el("div", "gb"); var top = el("div", "t"); top.appendChild(el("span", "", "ราคาต่อ 1GB")); top.appendChild(el("span", "", "฿" + Math.round(p.per).toLocaleString("en-US")));
+      gb.appendChild(top); var bar = el("div", "mbar"); var fill = el("i"); fill.setAttribute("data-w", Math.round(p.per / maxPer * 100)); bar.appendChild(fill); gb.appendChild(bar); right.appendChild(gb);
+      a.appendChild(right);
+
+      wrap.appendChild(a); box.appendChild(wrap);
+      cardEls.push({ card: a, flags: flags, fill: fill });
+    });
+    setTimeout(function () { cardEls.forEach(function (c) { c.fill.style.width = c.fill.getAttribute("data-w") + "%"; }); }, 500);
+    var per = products.map(function (p) { return "฿" + Math.round(p.per).toLocaleString("en-US"); });
+    $("insight").textContent = "เมื่อคิดเป็นราคาต่อ 1GB จากราคาที่ระบุ: ระดับ 1 ประมาณ " + per[0] + " · ระดับ 2 ประมาณ " + per[1] + " · ระดับ 3 ประมาณ " + per[2] + " จะเห็นว่าชุด DDR4 ทั้งสองระดับมีราคาต่อ GB ใกล้เคียงกัน ส่วน DDR5 แพงกว่าต่อ GB";
+    built = true;
+  }
+  function renderCards() {
+    if (!built) return;
+    var recIdx = -1; products.forEach(function (p, i) { if (p.gb === rec) recIdx = i; });
+    products.forEach(function (p, i) {
+      var c = cardEls[i], fit = p.ddr === ddr;
+      c.flags.textContent = "";
+      var f1;
+      if (p.gb === rec) f1 = el("div", "flag ok", "✔ ตรงกับความจุที่แนะนำ (" + rec + "GB)");
+      else if (p.gb < rec) f1 = el("div", "flag warn", "ความจุอาจไม่พอสำหรับงานที่เลือก (แนะนำ " + rec + "GB)");
+      else f1 = el("div", "flag", "ความจุมากกว่าที่แนะนำ (" + rec + "GB) เผื่อใช้งานในอนาคต");
+      c.flags.appendChild(f1);
+      c.flags.appendChild(fit ? el("div", "flag ok", "✔ ใช้กับเมนบอร์ด " + ddr + " ได้") : el("div", "flag bad", "✖ ใช้ไม่ได้ เมนบอร์ด " + ddr + " ต้องใช้ RAM " + ddr));
+      c.card.classList.toggle("match", fit && i === recIdx);
+    });
+    if (recIdx === -1) { /* 64GB ไม่มีในรายการ */ }
+  }
+  buildCards();
+  showDdr("DDR4");
+  updateRec();
+})();
+</script>
+</body>
+</html>

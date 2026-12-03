@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>หน้าแรก | เว็บไซต์แนะนำสินค้าไอที</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Mitr:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --space-1: #05061a;
+    --space-2: #0b1040;
+    --space-3: #1a1160;
+    --ice: #bfe9ff;
+    --white: #ffffff;
+    --btn-shadow: #9aa6c9;
+    --font: "Mitr", "Noto Sans Thai", "Tahoma", sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; }
+  html, body { height: 100%; }
+  body {
+    font-family: var(--font);
+    color: var(--white);
+    background: radial-gradient(ellipse at 50% 30%, var(--space-3) 0%, var(--space-2) 45%, var(--space-1) 100%);
+    overflow: hidden;
+  }
+
+  canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+  #stars { z-index: 0; }
+  #fx { z-index: 5; pointer-events: none; }
+
+  /* โลโก้มุมซ้ายบน */
+  .logo {
+    position: fixed; top: 16px; left: 18px; z-index: 3;
+    display: block; line-height: 0;
+  }
+  .logo img { height: 48px; width: auto; display: block; }
+
+  /* ตัวกลางหน้า */
+  main {
+    position: relative; z-index: 2;
+    min-height: 100%;
+    display: grid; place-items: center;
+    padding: 24px;
+  }
+  .panel {
+    width: min(360px, 100%);
+    text-align: center;
+    padding: 28px 24px 24px;
+    border-radius: 24px;
+    background: rgba(14, 18, 70, 0.55);
+    border: 2px solid rgba(191, 233, 255, 0.28);
+    box-shadow: 0 0 0 4px rgba(191,233,255,0.06), 0 18px 50px rgba(0,0,10,0.5);
+    backdrop-filter: blur(6px);
+    animation: float 6s ease-in-out infinite;
+  }
+  @keyframes float { 50% { transform: translateY(-6px); } }
+
+  h1 { font-weight: 500; font-size: 1.3rem; line-height: 1.4; }
+  .sub { margin-top: 6px; font-weight: 300; font-size: 0.92rem; color: var(--ice); opacity: .85; }
+
+  .field { margin-top: 22px; }
+  .field input {
+    width: 100%;
+    font: inherit; font-size: 1rem; text-align: center;
+    color: var(--white);
+    padding: 12px 16px;
+    border-radius: 16px;
+    border: 2px solid rgba(191,233,255,0.35);
+    background: rgba(5, 6, 26, 0.6);
+    outline: none;
+    transition: border-color .2s, box-shadow .2s;
+  }
+  .field input::placeholder { color: rgba(191,233,255,0.45); }
+  .field input:focus {
+    border-color: var(--ice);
+    box-shadow: 0 0 0 4px rgba(191,233,255,0.18), 0 0 18px rgba(120,200,255,0.35);
+  }
+
+  /* ปุ่มสี่เหลี่ยมมนสีขาว สไตล์ปุ่มเกม */
+  .go {
+    position: relative;
+    margin-top: 18px;
+    width: 100%;
+    font: inherit; font-size: 1.1rem; font-weight: 500;
+    color: #1b2155;
+    background: var(--white);
+    border: 0;
+    border-radius: 18px;
+    padding: 13px 20px 15px;
+    cursor: pointer;
+    box-shadow: 0 6px 0 var(--btn-shadow), 0 12px 22px rgba(0,0,20,.45);
+    transition: transform .08s, box-shadow .08s, filter .2s, opacity .2s;
+  }
+  .go:hover:not(:disabled) { filter: brightness(1.04); transform: translateY(-1px); box-shadow: 0 7px 0 var(--btn-shadow), 0 14px 24px rgba(0,0,20,.45); }
+  .go:active:not(:disabled), .go.pressed {
+    transform: translateY(5px);
+    box-shadow: 0 1px 0 var(--btn-shadow), 0 4px 10px rgba(0,0,20,.4);
+  }
+  .go:disabled {
+    cursor: not-allowed;
+    opacity: .4;
+    filter: saturate(0);
+    box-shadow: 0 6px 0 rgba(154,166,201,.6);
+  }
+  .go:focus-visible { outline: 3px solid var(--ice); outline-offset: 4px; }
+
+  .hint { margin-top: 14px; font-size: .8rem; font-weight: 300; color: rgba(191,233,255,.65); min-height: 1.2em; }
+
+  /* วงคลื่นน้ำตอนกด */
+  .ripple {
+    position: fixed; z-index: 6; pointer-events: none;
+    border-radius: 50%;
+    border: 3px solid rgba(255,255,255,.9);
+    transform: translate(-50%, -50%) scale(0);
+    animation: ripple .8s ease-out forwards;
+  }
+  @keyframes ripple {
+    to { transform: translate(-50%, -50%) scale(1); opacity: 0; }
+  }
+
+  /* ฉากเปลี่ยนหน้า */
+  .fade {
+    position: fixed; inset: 0; z-index: 9; pointer-events: none;
+    background: #05061a; opacity: 0; transition: opacity .5s ease;
+  }
+  .fade.on { opacity: 1; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .panel { animation: none; }
+  }
+</style>
+</head>
+<body>
+
+<canvas id="stars" aria-hidden="true"></canvas>
+<canvas id="fx" aria-hidden="true"></canvas>
+
+<a class="logo" href="index.html" aria-label="หน้าแรก">
+  <img src="images/LOGO.png" alt="LOGO">
+</a>
+
+<main>
+  <section class="panel">
+    <h1>เว็บไซต์การแนะนำสินค้า<br>ประเภทเทคโนโลยีสารสนเทศ</h1>
+    <p class="sub">ยินดีต้อนรับ ตั้งชื่อของคุณเพื่อเริ่มเลือกชมสินค้า</p>
+
+    <div class="field">
+      <input id="name" type="text" maxlength="20" placeholder="พิมพ์ชื่อของคุณ" autocomplete="off" aria-label="ชื่อผู้ใช้">
+    </div>
+
+    <button id="go" class="go" type="button" disabled>เข้าสู่เว็บไซต์</button>
+    <p class="hint" id="hint">ใส่ชื่ออะไรก็ได้ แล้วปุ่มจะกดได้</p>
+  </section>
+</main>
+
+<div class="fade" id="fade"></div>
+
+<script>
+(function () {
+  // ====== ตั้งค่า ======
+  var NEXT_PAGE = "menu.html";   // หน้าถัดไป (เปลี่ยนชื่อไฟล์ได้ตามที่สร้าง)
+  var STORAGE_KEY = "username";
+
+  var reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  // ====== พื้นหลังอวกาศ ======
+  var sc = document.getElementById("stars");
+  var sctx = sc.getContext("2d");
+  var fc = document.getElementById("fx");
+  var fctx = fc.getContext("2d");
+  var W = 0, H = 0, DPR = 1;
+  var stars = [];
+  var mouse = { x: -9999, y: -9999, sx: 0, sy: 0, active: false };
+  var trail = [];
+
+  function resize() {
+    DPR = Math.min(window.devicePixelRatio || 1, 2);
+    W = window.innerWidth; H = window.innerHeight;
+    [sc, fc].forEach(function (c) {
+      c.width = W * DPR; c.height = H * DPR;
+    });
+    sctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    fctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    buildStars();
+  }
+
+  function buildStars() {
+    var count = Math.round((W * H) / 3800);
+    stars = [];
+    for (var i = 0; i < count; i++) {
+      var depth = Math.random();             // 0 = ไกล, 1 = ใกล้
+      stars.push({
+        x: Math.random() * W,
+        y: Math.random() * H,
+        r: 0.4 + depth * 1.5,
+        depth: depth,
+        vx: (0.01 + depth * 0.05) * (Math.random() < .5 ? -1 : 1),
+        vy: (0.008 + depth * 0.04) * (Math.random() < .5 ? -1 : 1),
+        tw: Math.random() * Math.PI * 2,
+        twSpeed: 0.6 + Math.random() * 1.8,
+        hue: Math.random() < 0.2 ? 200 : (Math.random() < 0.15 ? 280 : 45)
+      });
+    }
+  }
+
+  window.addEventListener("resize", resize);
+  window.addEventListener("pointermove", function (e) {
+    mouse.x = e.clientX; mouse.y = e.clientY; mouse.active = true;
+    if (!reduceMotion && Math.random() < 0.6) {
+      trail.push({
+        x: e.clientX + (Math.random() - .5) * 8,
+        y: e.clientY + (Math.random() - .5) * 8,
+        vx: (Math.random() - .5) * 0.6,
+        vy: (Math.random() - .5) * 0.6 + 0.2,
+        life: 1,
+        r: 1 + Math.random() * 2
+      });
+      if (trail.length > 70) trail.shift();
+    }
+  });
+  window.addEventListener("pointerleave", function () { mouse.active = false; });
+
+  var last = performance.now();
+  var drops = [];
+
+  function frame(now) {
+    var dt = Math.min((now - last) / 16.67, 3);
+    last = now;
+    var t = now / 1000;
+
+    // ลื่นไหลตามเมาส์เล็กน้อย (parallax)
+    var tx = mouse.active ? (mouse.x / W - 0.5) : 0;
+    var ty = mouse.active ? (mouse.y / H - 0.5) : 0;
+    mouse.sx += (tx - mouse.sx) * 0.04 * dt;
+    mouse.sy += (ty - mouse.sy) * 0.04 * dt;
+
+    sctx.clearRect(0, 0, W, H);
+
+    // แสงเรืองตามเมาส์
+    if (mouse.active) {
+      var g = sctx.createRadialGradient(mouse.x, mouse.y, 0, mouse.x, mouse.y, 170);
+      g.addColorStop(0, "rgba(140,190,255,0.22)");
+      g.addColorStop(0.4, "rgba(110,90,255,0.10)");
+      g.addColorStop(1, "rgba(0,0,0,0)");
+      sctx.fillStyle = g;
+      sctx.fillRect(mouse.x - 170, mouse.y - 170, 340, 340);
+    }
+
+    for (var i = 0; i < stars.length; i++) {
+      var s = stars[i];
+      if (!reduceMotion) {
+        s.x += s.vx * dt; s.y += s.vy * dt;
+        if (s.x < -5) s.x = W + 5; if (s.x > W + 5) s.x = -5;
+        if (s.y < -5) s.y = H + 5; if (s.y > H + 5) s.y = -5;
+      }
+      var px = s.x - mouse.sx * 40 * s.depth;
+      var py = s.y - mouse.sy * 40 * s.depth;
+
+      var tw = reduceMotion ? 0.8 : 0.55 + 0.45 * Math.sin(t * s.twSpeed + s.tw);
+      var boost = 0, size = s.r;
+      if (mouse.active) {
+        var dx = px - mouse.x, dy = py - mouse.y;
+        var d = Math.sqrt(dx * dx + dy * dy);
+        if (d < 130) { boost = (1 - d / 130); }
+      }
+      var alpha = Math.min(1, tw * (0.5 + s.depth * 0.5) + boost * 0.6);
+      size = s.r * (1 + boost * 1.2);
+
+      sctx.beginPath();
+      sctx.fillStyle = "hsla(" + s.hue + ",90%," + (80 + boost * 15) + "%," + alpha + ")";
+      sctx.shadowColor = "hsla(" + s.hue + ",100%,80%,1)";
+      sctx.shadowBlur = 4 + size * 3 + boost * 10;
+      sctx.arc(px, py, size, 0, Math.PI * 2);
+      sctx.fill();
+    }
+    sctx.shadowBlur = 0;
+
+    // ----- เอฟเฟกต์ชั้นบน (ประกายตามเมาส์ + ลูกน้ำ) -----
+    fctx.clearRect(0, 0, W, H);
+
+    for (var k = trail.length - 1; k >= 0; k--) {
+      var p = trail[k];
+      p.x += p.vx * dt; p.y += p.vy * dt; p.life -= 0.025 * dt;
+      if (p.life <= 0) { trail.splice(k, 1); continue; }
+      fctx.beginPath();
+      fctx.fillStyle = "rgba(200,225,255," + (p.life * 0.8) + ")";
+      fctx.shadowColor = "rgba(150,200,255,1)";
+      fctx.shadowBlur = 8;
+      fctx.arc(p.x, p.y, p.r * p.life, 0, Math.PI * 2);
+      fctx.fill();
+    }
+    fctx.shadowBlur = 0;
+
+    for (var j = drops.length - 1; j >= 0; j--) {
+      var d2 = drops[j];
+      d2.vy += 0.35 * dt;             // แรงโน้มถ่วง
+      d2.x += d2.vx * dt; d2.y += d2.vy * dt;
+      d2.vx *= 0.99;
+      d2.life -= 0.016 * dt;
+      if (d2.life <= 0 || d2.y > H + 40) { drops.splice(j, 1); continue; }
+
+      // หยดน้ำ: ลำตัวกลม + หางยืดตามความเร็ว
+      var speed = Math.sqrt(d2.vx * d2.vx + d2.vy * d2.vy);
+      var ang = Math.atan2(d2.vy, d2.vx);
+      fctx.save();
+      fctx.translate(d2.x, d2.y);
+      fctx.rotate(ang);
+      var len = d2.r * (1 + Math.min(speed * 0.12, 1.8));
+      fctx.globalAlpha = Math.min(1, d2.life * 1.4);
+      var grad = fctx.createRadialGradient(-d2.r * .2, -d2.r * .3, 0, 0, 0, d2.r * 1.2);
+      grad.addColorStop(0, "#ffffff");
+      grad.addColorStop(1, d2.color);
+      fctx.fillStyle = grad;
+      fctx.beginPath();
+      fctx.ellipse(0, 0, len, d2.r, 0, 0, Math.PI * 2);
+      fctx.fill();
+      fctx.restore();
+    }
+    fctx.globalAlpha = 1;
+
+    requestAnimationFrame(frame);
+  }
+
+  resize();
+  requestAnimationFrame(frame);
+
+  // ====== เอฟเฟกต์ลูกน้ำตอนกดปุ่ม ======
+  function splash(x, y) {
+    var colors = ["#bfe9ff", "#8fd3ff", "#ffffff", "#a9b8ff"];
+    var n = 34;
+    for (var i = 0; i < n; i++) {
+      var a = -Math.PI / 2 + (Math.random() - 0.5) * Math.PI * 1.3;   // พุ่งขึ้นเป็นรูปพัด
+      var sp = 4 + Math.random() * 9;
+      drops.push({
+        x: x + (Math.random() - .5) * 30,
+        y: y,
+        vx: Math.cos(a) * sp,
+        vy: Math.sin(a) * sp,
+        r: 2.5 + Math.random() * 5,
+        life: 1.1 + Math.random() * 0.5,
+        color: colors[(Math.random() * colors.length) | 0]
+      });
+    }
+    // วงคลื่นน้ำ 2 ชั้น
+    [0, 120].forEach(function (delay, idx) {
+      setTimeout(function () {
+        var r = document.createElement("div");
+        r.className = "ripple";
+        var size = idx === 0 ? 180 : 260;
+        r.style.width = r.style.height = size + "px";
+        r.style.left = x + "px"; r.style.top = y + "px";
+        document.body.appendChild(r);
+        setTimeout(function () { r.remove(); }, 850);
+      }, delay);
+    });
+  }
+
+  // ====== ระบบตั้งชื่อ + เข้าเว็บ ======
+  var input = document.getElementById("name");
+  var btn = document.getElementById("go");
+  var hint = document.getElementById("hint");
+  var fade = document.getElementById("fade");
+  var entering = false;
+
+  function hasName() { return input.value.trim().length > 0; }
+
+  function updateState() {
+    var ok = hasName();
+    btn.disabled = !ok;
+    hint.textContent = ok ? "พร้อมแล้ว กดเข้าสู่เว็บไซต์ได้เลย" : "ใส่ชื่ออะไรก็ได้ แล้วปุ่มจะกดได้";
+  }
+  input.addEventListener("input", updateState);
+
+  function enter() {
+    if (entering || !hasName()) return;
+    entering = true;
+
+    var name = input.value.trim();
+    try { localStorage.setItem(STORAGE_KEY, name); } catch (e) {
+      try { sessionStorage.setItem(STORAGE_KEY, name); } catch (e2) {}
+    }
+
+    var rect = btn.getBoundingClientRect();
+    splash(rect.left + rect.width / 2, rect.top + rect.height / 2);
+    btn.classList.add("pressed");
+    btn.disabled = true;
+
+    setTimeout(function () { fade.classList.add("on"); }, 700);
+    setTimeout(function () { window.location.href = NEXT_PAGE; }, 1200);
+  }
+
+  btn.addEventListener("click", enter);
+  input.addEventListener("keydown", function (e) {
+    if (e.key === "Enter") enter();
+  });
+
+  updateState();
+  input.focus();
+})();
+</script>
+</body>
+</html>

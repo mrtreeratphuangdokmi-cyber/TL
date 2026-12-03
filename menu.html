@@ -1,0 +1,682 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>หน้าหลัก | เว็บไซต์แนะนำสินค้าไอที</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Mitr:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --space-1: #05061a;
+    --space-2: #0b1040;
+    --space-3: #1a1160;
+    --ice: #bfe9ff;
+    --white: #ffffff;
+    --font: "Mitr", "Noto Sans Thai", "Tahoma", sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    font-family: var(--font);
+    color: var(--white);
+    background: radial-gradient(ellipse at 70% 20%, var(--space-3) 0%, var(--space-2) 45%, var(--space-1) 100%) fixed;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  canvas.bg { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+  #stars { z-index: 0; }
+  #fx { z-index: 8; pointer-events: none; }
+
+  /* ===== Header ===== */
+  header {
+    position: sticky; top: 0; z-index: 6;
+    display: flex; align-items: center; gap: 18px;
+    padding: 10px 20px;
+    background: rgba(8, 10, 45, 0.55);
+    backdrop-filter: blur(8px);
+    border-bottom: 1px solid rgba(191, 233, 255, 0.14);
+  }
+  .logo { line-height: 0; flex: none; }
+  .logo img { height: 46px; width: auto; display: block; }
+
+  .quote {
+    flex: 1; min-width: 0; max-width: 430px;
+    padding-left: 14px;
+    border-left: 2px solid rgba(191, 233, 255, 0.45);
+    font-size: .84rem; font-weight: 300; line-height: 1.5;
+    color: var(--ice);
+    opacity: 0; animation: quoteIn 1.2s .3s ease forwards;
+  }
+  @keyframes quoteIn { from { opacity: 0; transform: translateX(-8px); } to { opacity: .95; transform: none; } }
+
+  .actions { margin-left: auto; display: flex; gap: 12px; flex: none; }
+
+  /* ปุ่มสไตล์เกม */
+  .btn {
+    font: inherit; font-size: .92rem; font-weight: 500;
+    color: #fff; text-decoration: none; text-shadow: 0 1px 0 rgba(0,0,0,.25);
+    border: 0; cursor: pointer;
+    padding: 8px 16px 10px;
+    border-radius: 14px;
+    transition: transform .08s, box-shadow .08s, filter .2s;
+    white-space: nowrap;
+  }
+  .btn.orange { background: #ff9a2e; box-shadow: 0 5px 0 #b95f00, 0 9px 16px rgba(0,0,20,.4); }
+  .btn.red    { background: #ff4d4f; box-shadow: 0 5px 0 #a91d20, 0 9px 16px rgba(0,0,20,.4); }
+  .btn:hover { filter: brightness(1.08); transform: translateY(-1px); }
+  .btn:active { transform: translateY(4px); }
+  .btn.orange:active { box-shadow: 0 1px 0 #b95f00, 0 3px 8px rgba(0,0,20,.4); }
+  .btn.red:active    { box-shadow: 0 1px 0 #a91d20, 0 3px 8px rgba(0,0,20,.4); }
+  .btn:focus-visible { outline: 3px solid var(--ice); outline-offset: 3px; }
+
+  /* ===== Hero + Earth ===== */
+  main { position: relative; z-index: 2; }
+  .wrap { width: min(1040px, 100% - 40px); margin: 0 auto; }
+
+  .hero {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 20px; min-height: 380px; padding-top: 10px;
+  }
+  .hello h1 { font-size: 1.7rem; font-weight: 500; line-height: 1.3; text-shadow: 0 0 18px rgba(140,190,255,.5); }
+  .hello p { margin-top: 8px; font-weight: 300; font-size: .95rem; color: var(--ice); opacity: .85; }
+
+  .earth {
+    --size: clamp(240px, 32vw, 400px);
+    position: relative; flex: none;
+    width: var(--size); height: var(--size);
+    margin-right: -10px;
+    opacity: 0; transition: opacity 1.4s ease;
+    animation: bob 9s ease-in-out infinite;
+    pointer-events: none;
+  }
+  .earth.ready { opacity: 1; }
+  .earth canvas {
+    width: 100%; height: 100%; display: block; border-radius: 50%;
+    box-shadow: 0 0 26px 3px rgba(110,185,255,.5), 0 0 90px 10px rgba(70,130,255,.25);
+  }
+  @keyframes bob { 50% { transform: translateY(-8px); } }
+
+  /* ===== การ์ดหัวข้อ ===== */
+  .cards { display: grid; gap: 22px; padding: 6px 0 56px; }
+  .row3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px; }
+
+  .card-wrap {
+    display: block; color: inherit; text-decoration: none;
+    animation: drift 8s ease-in-out infinite;
+    outline: none;
+  }
+  .card-wrap:nth-child(2) { animation-duration: 9.5s; animation-delay: -2s; }
+  .row3 .card-wrap:nth-child(1) { animation-duration: 8.5s; animation-delay: -1s; }
+  .row3 .card-wrap:nth-child(2) { animation-duration: 10s;  animation-delay: -4s; }
+  .row3 .card-wrap:nth-child(3) { animation-duration: 9s;   animation-delay: -6s; }
+  @keyframes drift {
+    0%, 100% { transform: translate3d(0, 0, 0); }
+    50%      { transform: translate3d(0, -7px, 0); }
+  }
+
+  .card {
+    position: relative; overflow: hidden; height: 100%;
+    display: flex; align-items: center; gap: 18px;
+    padding: 22px 24px;
+    border-radius: 22px;
+    border: 2px solid rgba(255,255,255,.85);
+    background: linear-gradient(135deg, rgba(255,255,255,.11), rgba(255,255,255,.03));
+    backdrop-filter: blur(5px);
+    box-shadow:
+      0 0 5px rgba(255,255,255,.55),
+      0 0 16px rgba(170,210,255,.28),
+      inset 0 0 14px rgba(255,255,255,.07);
+    transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+    transition: transform .7s cubic-bezier(.2,.7,.2,1), box-shadow .9s ease, background .9s ease;
+  }
+  /* แสงวิ่งผ่านช้าๆ */
+  .card::after {
+    content: ""; position: absolute; inset: 0; pointer-events: none;
+    background: linear-gradient(115deg, transparent 35%, rgba(255,255,255,.12) 50%, transparent 65%);
+    background-size: 260% 100%; background-position: 130% 0;
+    animation: sheen 9s ease-in-out infinite;
+  }
+  @keyframes sheen { 0%, 55% { background-position: 130% 0; } 100% { background-position: -30% 0; } }
+
+  .card-wrap:hover .card, .card-wrap:focus-visible .card {
+    transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) scale(1.045);
+    background: linear-gradient(135deg, rgba(255,255,255,.18), rgba(255,255,255,.06));
+    box-shadow:
+      0 0 8px rgba(255,255,255,.85),
+      0 0 30px rgba(170,215,255,.55),
+      0 0 70px rgba(120,160,255,.3),
+      inset 0 0 22px rgba(255,255,255,.12);
+  }
+
+  .icon {
+    flex: none; width: 56px; height: 56px; border-radius: 16px;
+    display: grid; place-items: center;
+    border: 1.5px solid rgba(255,255,255,.45);
+    background: rgba(255,255,255,.06);
+    box-shadow: 0 0 12px rgba(190,225,255,.25);
+  }
+  .icon svg { width: 60%; height: 60%; fill: none; stroke: #fff; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 0 4px rgba(190,225,255,.9)); }
+  .card h2 { font-size: 1.15rem; font-weight: 500; }
+  .card p  { margin-top: 4px; font-size: .84rem; font-weight: 300; color: var(--ice); opacity: .9; }
+
+  .card-wrap.main .card { min-height: 240px; padding: 28px 34px; gap: 26px; }
+  .card-wrap.main .icon { width: 92px; height: 92px; border-radius: 24px; }
+  .card-wrap.main h2 { font-size: 1.8rem; }
+  .card-wrap.main p  { font-size: .98rem; margin-top: 6px; }
+  .row3 .card { min-height: 140px; }
+
+  /* ===== Footer / เกี่ยวกับเว็บไซต์ ===== */
+  footer { position: relative; z-index: 2; padding: 10px 0 40px; }
+  .about {
+    scroll-margin-top: 90px;
+    padding: 30px 32px 24px;
+    border-radius: 24px;
+    border: 2px solid rgba(255,255,255,.6);
+    background: rgba(10, 14, 60, .55);
+    backdrop-filter: blur(6px);
+    box-shadow: 0 0 6px rgba(255,255,255,.35), 0 0 22px rgba(150,200,255,.18);
+    transition: box-shadow .8s ease, border-color .8s ease;
+  }
+  .about.flash {
+    border-color: #ffb45c;
+    box-shadow: 0 0 10px rgba(255,170,70,.8), 0 0 40px rgba(255,150,40,.4);
+  }
+  .about h3 { font-size: 1.35rem; font-weight: 500; }
+  .about h3 small { display: block; font-size: .8rem; font-weight: 300; color: var(--ice); margin-top: 2px; }
+  .about-grid { display: grid; grid-template-columns: 1.5fr 1fr; gap: 34px; margin-top: 18px; }
+  .about h4 { font-size: 1rem; font-weight: 500; margin-bottom: 8px; color: #ffcf8f; }
+  .about p, .about li { font-size: .9rem; font-weight: 300; line-height: 1.75; color: #e6efff; }
+  .about ul, .about ol { padding-left: 20px; }
+  .about .block + .block { margin-top: 16px; }
+  .copy { margin-top: 22px; padding-top: 14px; border-top: 1px solid rgba(191,233,255,.2); text-align: center; font-size: .8rem; font-weight: 300; color: rgba(191,233,255,.7); }
+
+  /* ฉากเปลี่ยนหน้า */
+  .fade { position: fixed; inset: 0; z-index: 20; pointer-events: none; background: #05061a; opacity: 1; transition: opacity .5s ease; }
+  .fade.off { opacity: 0; }
+
+  @media (max-width: 900px) {
+    header { flex-wrap: wrap; row-gap: 8px; }
+    .quote { order: 3; flex-basis: 100%; max-width: none; }
+    .hero { flex-direction: column-reverse; justify-content: center; text-align: center; min-height: 0; padding: 18px 0 8px; }
+    .earth { margin-right: 0; }
+    .about-grid { grid-template-columns: 1fr; gap: 20px; }
+  }
+  @media (max-width: 640px) {
+    .row3 { grid-template-columns: 1fr; }
+    .card-wrap.main .card { flex-direction: column; text-align: center; }
+    .btn { font-size: .82rem; padding: 7px 12px 9px; }
+    .logo img { height: 38px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    .card-wrap, .earth, .card::after { animation: none; }
+  }
+</style>
+</head>
+<body>
+
+<canvas id="stars" class="bg" aria-hidden="true"></canvas>
+<canvas id="fx" class="bg" aria-hidden="true"></canvas>
+
+<header>
+  <div class="logo"><img src="images/LOGO.png" alt="LOGO"></div>
+  <div class="quote" id="quote"></div>
+  <div class="actions">
+    <button class="btn orange" id="aboutBtn" type="button">เกี่ยวกับเว็บไซต์</button>
+    <a class="btn red" href="index.html" data-nav>ออกจากเว็บ</a>
+  </div>
+</header>
+
+<main>
+  <div class="wrap">
+    <section class="hero">
+      <div class="hello">
+        <h1>สวัสดี, <span id="user">นักสำรวจ</span></h1>
+        <p>เลือกหมวดสินค้าที่สนใจได้เลย</p>
+      </div>
+      <div class="earth" id="earth"><canvas id="earthCanvas" width="440" height="440" aria-label="ดาวโลก 3 มิติหมุนช้าๆ"></canvas></div>
+    </section>
+
+    <section class="cards">
+      <a class="card-wrap main" href="computer.html" data-nav data-tilt>
+        <div class="card">
+          <div class="icon">
+            <svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/><rect x="9.5" y="9.5" width="5" height="5" rx=".8"/><path d="M9 2v4M12 2v4M15 2v4M9 18v4M12 18v4M15 18v4M2 9h4M2 12h4M2 15h4M18 9h4M18 12h4M18 15h4"/></svg>
+          </div>
+          <div><h2>เกี่ยวกับ COMPUTER</h2><p>CPU , RAM</p></div>
+        </div>
+      </a>
+
+      <div class="row3">
+        <a class="card-wrap" href="mobile.html" data-nav data-tilt>
+          <div class="card">
+            <div class="icon"><svg viewBox="0 0 24 24"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/></svg></div>
+            <div><h2>อุปกรณ์เคลื่อนที่</h2><p>Smartphone , iPad</p></div>
+          </div>
+        </a>
+        <a class="card-wrap" href="storage.html" data-nav data-tilt>
+          <div class="card">
+            <div class="icon"><svg viewBox="0 0 24 24"><path d="M7 2.5h7l3.5 3.5v13a1.8 1.8 0 0 1-1.8 1.8H7A1.8 1.8 0 0 1 5.2 19V4.3A1.8 1.8 0 0 1 7 2.5z"/><path d="M9 5.5v3M11.5 5.5v3M14 5.5v3"/></svg></div>
+            <div><h2>Storage</h2><p>Flash drive , SD card</p></div>
+          </div>
+        </a>
+        <a class="card-wrap" href="others.html" data-nav data-tilt>
+          <div class="card">
+            <div class="icon"><svg viewBox="0 0 24 24"><path d="M7 8V3h10v5"/><rect x="3.5" y="8" width="17" height="8" rx="2"/><path d="M7 14h10v7H7z"/></svg></div>
+            <div><h2>อื่นๆ</h2><p>Printer , Camera</p></div>
+          </div>
+        </a>
+      </div>
+    </section>
+  </div>
+</main>
+
+<footer>
+  <div class="wrap">
+    <section class="about" id="about">
+      <h3>เกี่ยวกับเว็บไซต์<small>About this website</small></h3>
+      <div class="about-grid">
+        <div>
+          <div class="block">
+            <h4>เว็บนี้คืออะไร</h4>
+            <p>เว็บไซต์การแนะนำสินค้าประเภทเทคโนโลยีสารสนเทศ รวบรวมอุปกรณ์ไอทีที่ใช้งานกันบ่อย แนะนำว่าสินค้าแต่ละประเภทคืออะไร ทำหน้าที่อะไร มีตัวอย่างสินค้าให้ดู และมีแนวทางการเลือกซื้อ เพื่อให้ผู้เข้าชมเลือกสินค้าได้เหมาะกับการใช้งานของตัวเอง ออกแบบให้ใช้งานสนุกเหมือนเล่นเกมในธีมอวกาศ</p>
+          </div>
+          <div class="block">
+            <h4>หมวดสินค้าในเว็บไซต์</h4>
+            <ul>
+              <li>COMPUTER เช่น CPU และ RAM</li>
+              <li>อุปกรณ์เคลื่อนที่ เช่น Smartphone และ iPad</li>
+              <li>Storage เช่น Flash drive และ SD card</li>
+              <li>อื่นๆ เช่น Printer และ Camera</li>
+            </ul>
+          </div>
+          <div class="block">
+            <h4>ข้อมูลในแต่ละหน้าสินค้า</h4>
+            <ul>
+              <li>แนะนำว่าสินค้านั้นคืออะไรและทำหน้าที่อะไร</li>
+              <li>ตัวอย่างสินค้าที่น่าสนใจ</li>
+              <li>วิธีเลือกซื้อให้เหมาะกับการใช้งาน</li>
+            </ul>
+          </div>
+          <div class="block">
+            <h4>วิธีใช้งาน</h4>
+            <p>เลือกหมวดสินค้าที่สนใจจากหน้าหลักได้เลย กดการ์ดที่ต้องการเพื่อเข้าไปดูรายละเอียดและคำแนะนำ และกดปุ่ม "ออกจากเว็บ" เมื่อต้องการกลับไปหน้าแรก</p>
+          </div>
+        </div>
+        <div>
+          <div class="block">
+            <h4>ผู้จัดทำโครงงาน</h4>
+            <ol>
+              <li>นายธีรัช พวงดอกไม้</li>
+              <li>นายกฤตมุข น้ำเงิน</li>
+              <li>นายภัทรสกล แสนพรม</li>
+              <li>นายพงศกร ศรีจันทร์แก้ว</li>
+            </ol>
+          </div>
+          <div class="block">
+            <h4>หมายเหตุ</h4>
+            <p>เว็บไซต์นี้จัดทำขึ้นเพื่อเป็นโครงงานและเพื่อการศึกษาเท่านั้น ไม่ได้มีการขายสินค้าจริง ข้อมูลสินค้าใช้เพื่อประกอบการแนะนำเท่านั้น</p>
+          </div>
+        </div>
+      </div>
+      <div class="copy">© โครงงานเว็บไซต์การแนะนำสินค้าประเภทเทคโนโลยีสารสนเทศ</div>
+    </section>
+  </div>
+</footer>
+
+<div class="fade" id="fade"></div>
+
+<script>
+(function () {
+  var reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  /* ===== ชื่อผู้ใช้จากหน้า HOME ===== */
+  try {
+    var saved = localStorage.getItem("username") || sessionStorage.getItem("username");
+    if (saved) document.getElementById("user").textContent = saved;
+  } catch (e) {}
+
+  /* ===== สุ่มคำคม 1 ประโยค ===== */
+  var quotes = [
+    "ถึงหน้าตาจะไม่ใช่สเปค แต่เราก็มี Tech ที่จริงใจ",
+    "หน้าจออาจจะมีบั๊ก แต่รักที่มีให้นั้นไม่มีทาง Error",
+    "เป็นได้แค่ User เธอก็ยอม เพราะใจพร้อมซัพพอร์ตเธอเสมอ",
+    "อยากเป็น Compiler ในใจเธอ จะได้คอยเช็กว่ารักเรามี Error ตรงไหนไหม",
+    "ในโลกของโค้ด ทุกปัญหามีวิธีแก้ ไม่มีกำแพงที่ข้ามไม่ได้",
+    "ในโลกดิจิทัล ข้อมูลคือขุมทรัพย์ ความรู้คือพลัง",
+    "ทุกบั๊ก คือบทเรียน",
+    "สาขาไหนใจร้าย ให้หันซ้ายมาหาเด็กคอม",
+    "AI ล้ำสมัยแค่ไหนก็ไม่สู้คนในใจ",
+    "รีสตาร์ท (Restart) ชีวิตใหม่ได้ทุกวัน เหมือนตอนคอมค้าง"
+  ];
+  document.getElementById("quote").textContent = "“" + quotes[Math.floor(Math.random() * quotes.length)] + "”";
+
+  /* ===== เปลี่ยนหน้าแบบ fade ===== */
+  var fade = document.getElementById("fade");
+  requestAnimationFrame(function () { requestAnimationFrame(function () { fade.classList.add("off"); }); });
+  function go(url) {
+    fade.classList.remove("off");
+    setTimeout(function () { window.location.href = url; }, 450);
+  }
+  document.querySelectorAll("a[data-nav]").forEach(function (a) {
+    a.addEventListener("click", function (e) {
+      if (e.ctrlKey || e.metaKey || e.shiftKey || e.button === 1) return;
+      e.preventDefault();
+      go(a.getAttribute("href"));
+    });
+  });
+
+  /* ===== ปุ่มเกี่ยวกับเว็บไซต์ → เลื่อนลง footer ===== */
+  var about = document.getElementById("about");
+  document.getElementById("aboutBtn").addEventListener("click", function () {
+    about.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "end" });
+    about.classList.add("flash");
+    setTimeout(function () { about.classList.remove("flash"); }, 1800);
+  });
+
+  /* ===== การ์ดเอียง 3D ตามเมาส์ ===== */
+  document.querySelectorAll("[data-tilt]").forEach(function (el) {
+    var card = el.querySelector(".card");
+    el.addEventListener("pointermove", function (e) {
+      if (reduceMotion || e.pointerType === "touch") return;
+      var r = el.getBoundingClientRect();
+      var px = (e.clientX - r.left) / r.width - 0.5;
+      var py = (e.clientY - r.top) / r.height - 0.5;
+      card.style.setProperty("--ry", (px * 7).toFixed(2) + "deg");
+      card.style.setProperty("--rx", (-py * 7).toFixed(2) + "deg");
+    });
+    el.addEventListener("pointerleave", function () {
+      card.style.setProperty("--rx", "0deg");
+      card.style.setProperty("--ry", "0deg");
+    });
+  });
+
+  /* ===== พื้นหลังอวกาศ ===== */
+  var sc = document.getElementById("stars"), sctx = sc.getContext("2d");
+  var fc = document.getElementById("fx"),    fctx = fc.getContext("2d");
+  var W = 0, H = 0, DPR = 1, stars = [], trail = [], meteors = [];
+  var mouse = { x: -9999, y: -9999, sx: 0, sy: 0, active: false };
+
+  function resize() {
+    DPR = Math.min(window.devicePixelRatio || 1, 2);
+    W = window.innerWidth; H = window.innerHeight;
+    [sc, fc].forEach(function (c) { c.width = W * DPR; c.height = H * DPR; });
+    sctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    fctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    var count = Math.round((W * H) / 3800);
+    stars = [];
+    for (var i = 0; i < count; i++) {
+      var depth = Math.random();
+      stars.push({
+        x: Math.random() * W, y: Math.random() * H,
+        r: 0.4 + depth * 1.5, depth: depth,
+        vx: (0.01 + depth * 0.05) * (Math.random() < .5 ? -1 : 1),
+        vy: (0.008 + depth * 0.04) * (Math.random() < .5 ? -1 : 1),
+        tw: Math.random() * Math.PI * 2, twSpeed: 0.6 + Math.random() * 1.8,
+        hue: Math.random() < 0.2 ? 200 : (Math.random() < 0.15 ? 280 : 45)
+      });
+    }
+  }
+  window.addEventListener("resize", resize);
+  window.addEventListener("pointermove", function (e) {
+    mouse.x = e.clientX; mouse.y = e.clientY; mouse.active = true;
+    if (!reduceMotion && Math.random() < 0.6) {
+      trail.push({
+        x: e.clientX + (Math.random() - .5) * 8, y: e.clientY + (Math.random() - .5) * 8,
+        vx: (Math.random() - .5) * 0.6, vy: (Math.random() - .5) * 0.6 + 0.2,
+        life: 1, r: 1 + Math.random() * 2
+      });
+      if (trail.length > 70) trail.shift();
+    }
+  });
+  window.addEventListener("pointerleave", function () { mouse.active = false; });
+
+  /* ดาวตก: สุ่มเป็นจังหวะห่างๆ เป็นเส้นบางๆ */
+  var nextMeteor = performance.now() + 3000 + Math.random() * 3000;
+  function spawnMeteor() {
+    var ang = Math.PI * (0.12 + Math.random() * 0.17);
+    meteors.push({
+      x: W * (0.3 + Math.random() * 0.7), y: Math.random() * H * 0.5,
+      dx: -Math.cos(ang), dy: Math.sin(ang),
+      speed: 11 + Math.random() * 6, len: 70 + Math.random() * 70,
+      life: 0, dur: 0.8 + Math.random() * 0.5
+    });
+  }
+
+  var last = performance.now();
+  function frame(now) {
+    var dt = Math.min((now - last) / 16.67, 3);
+    last = now;
+    var t = now / 1000;
+
+    var tx = mouse.active ? (mouse.x / W - 0.5) : 0;
+    var ty = mouse.active ? (mouse.y / H - 0.5) : 0;
+    mouse.sx += (tx - mouse.sx) * 0.04 * dt;
+    mouse.sy += (ty - mouse.sy) * 0.04 * dt;
+
+    sctx.clearRect(0, 0, W, H);
+
+    if (mouse.active) {
+      var g = sctx.createRadialGradient(mouse.x, mouse.y, 0, mouse.x, mouse.y, 170);
+      g.addColorStop(0, "rgba(140,190,255,0.22)");
+      g.addColorStop(0.4, "rgba(110,90,255,0.10)");
+      g.addColorStop(1, "rgba(0,0,0,0)");
+      sctx.fillStyle = g;
+      sctx.fillRect(mouse.x - 170, mouse.y - 170, 340, 340);
+    }
+
+    for (var i = 0; i < stars.length; i++) {
+      var s = stars[i];
+      if (!reduceMotion) {
+        s.x += s.vx * dt; s.y += s.vy * dt;
+        if (s.x < -5) s.x = W + 5; if (s.x > W + 5) s.x = -5;
+        if (s.y < -5) s.y = H + 5; if (s.y > H + 5) s.y = -5;
+      }
+      var px = s.x - mouse.sx * 40 * s.depth;
+      var py = s.y - mouse.sy * 40 * s.depth;
+      var tw = reduceMotion ? 0.8 : 0.55 + 0.45 * Math.sin(t * s.twSpeed + s.tw);
+      var boost = 0;
+      if (mouse.active) {
+        var dx = px - mouse.x, dy = py - mouse.y, d = Math.sqrt(dx * dx + dy * dy);
+        if (d < 130) boost = 1 - d / 130;
+      }
+      var alpha = Math.min(1, tw * (0.5 + s.depth * 0.5) + boost * 0.6);
+      var size = s.r * (1 + boost * 1.2);
+      sctx.beginPath();
+      sctx.fillStyle = "hsla(" + s.hue + ",90%," + (80 + boost * 15) + "%," + alpha + ")";
+      sctx.shadowColor = "hsla(" + s.hue + ",100%,80%,1)";
+      sctx.shadowBlur = 4 + size * 3 + boost * 10;
+      sctx.arc(px, py, size, 0, Math.PI * 2);
+      sctx.fill();
+    }
+    sctx.shadowBlur = 0;
+
+    // ดาวตก
+    if (!reduceMotion) {
+      if (now > nextMeteor) { spawnMeteor(); nextMeteor = now + 5000 + Math.random() * 7000; }
+      for (var m = meteors.length - 1; m >= 0; m--) {
+        var mt = meteors[m];
+        mt.x += mt.dx * mt.speed * dt; mt.y += mt.dy * mt.speed * dt;
+        mt.life += (dt * 16.67 / 1000) / mt.dur;
+        if (mt.life >= 1) { meteors.splice(m, 1); continue; }
+        var a = Math.sin(mt.life * Math.PI) * 0.85;
+        var tailX = mt.x - mt.dx * mt.len, tailY = mt.y - mt.dy * mt.len;
+        var lg = sctx.createLinearGradient(tailX, tailY, mt.x, mt.y);
+        lg.addColorStop(0, "rgba(255,255,255,0)");
+        lg.addColorStop(1, "rgba(235,245,255," + a + ")");
+        sctx.strokeStyle = lg; sctx.lineWidth = 1.1; sctx.lineCap = "round";
+        sctx.beginPath(); sctx.moveTo(tailX, tailY); sctx.lineTo(mt.x, mt.y); sctx.stroke();
+      }
+    }
+
+    // ประกายตามเมาส์
+    fctx.clearRect(0, 0, W, H);
+    for (var k = trail.length - 1; k >= 0; k--) {
+      var p = trail[k];
+      p.x += p.vx * dt; p.y += p.vy * dt; p.life -= 0.025 * dt;
+      if (p.life <= 0) { trail.splice(k, 1); continue; }
+      fctx.beginPath();
+      fctx.fillStyle = "rgba(200,225,255," + (p.life * 0.8) + ")";
+      fctx.shadowColor = "rgba(150,200,255,1)"; fctx.shadowBlur = 8;
+      fctx.arc(p.x, p.y, p.r * p.life, 0, Math.PI * 2);
+      fctx.fill();
+    }
+    fctx.shadowBlur = 0;
+
+    requestAnimationFrame(frame);
+  }
+  resize();
+  requestAnimationFrame(frame);
+
+  /* ===== ดาวโลก 3 มิติ (สร้างเองด้วยโค้ด ไม่ต้องใช้รูปหรือไลบรารี) ===== */
+  var ec = document.getElementById("earthCanvas");
+  var ectx = ec.getContext("2d");
+  var S = 440, R = 216, cx = S / 2, cy = S / 2;
+  var TW = 768, TH = 384;
+  var gR = new Uint8Array(TW * TH), gG = new Uint8Array(TW * TH), gB = new Uint8Array(TW * TH);
+  var water = new Uint8Array(TW * TH), cloud = new Uint8Array(TW * TH);
+
+  function h3(ix, iy, iz) {
+    var h = (Math.imul(ix, 374761393) + Math.imul(iy, 668265263) + Math.imul(iz, 1274126177)) | 0;
+    h = Math.imul(h ^ (h >>> 13), 1274126177);
+    h ^= h >>> 16;
+    return (h >>> 0) / 4294967295;
+  }
+  function noise(x, y, z) {
+    var xi = Math.floor(x), yi = Math.floor(y), zi = Math.floor(z);
+    var xf = x - xi, yf = y - yi, zf = z - zi;
+    var u = xf * xf * (3 - 2 * xf), v = yf * yf * (3 - 2 * yf), w = zf * zf * (3 - 2 * zf);
+    var a = h3(xi, yi, zi),         b = h3(xi + 1, yi, zi),
+        c = h3(xi, yi + 1, zi),     d = h3(xi + 1, yi + 1, zi),
+        e = h3(xi, yi, zi + 1),     f = h3(xi + 1, yi, zi + 1),
+        g = h3(xi, yi + 1, zi + 1), h = h3(xi + 1, yi + 1, zi + 1);
+    var x1 = a + (b - a) * u, x2 = c + (d - c) * u, x3 = e + (f - e) * u, x4 = g + (h - g) * u;
+    var y1 = x1 + (x2 - x1) * v, y2 = x3 + (x4 - x3) * v;
+    return y1 + (y2 - y1) * w;
+  }
+  function fbm(x, y, z, oct) {
+    var amp = 0.5, f = 1, sum = 0, norm = 0;
+    for (var o = 0; o < oct; o++) {
+      sum += amp * noise(x * f, y * f, z * f); norm += amp; amp *= 0.5; f *= 2.03;
+    }
+    return sum / norm;
+  }
+  function clamp(v, a, b) { return v < a ? a : (v > b ? b : v); }
+  function lerp(a, b, t) { return a + (b - a) * t; }
+  function smooth(e0, e1, v) { var t = clamp((v - e0) / (e1 - e0), 0, 1); return t * t * (3 - 2 * t); }
+
+  function genTexture() {
+    var THR = 0.52;
+    for (var j = 0; j < TH; j++) {
+      var lat = (0.5 - (j + 0.5) / TH) * Math.PI, cl = Math.cos(lat), sy = Math.sin(lat);
+      for (var i = 0; i < TW; i++) {
+        var lon = ((i + 0.5) / TW) * 2 * Math.PI - Math.PI;
+        var x = cl * Math.sin(lon), y = sy, z = cl * Math.cos(lon);
+        var o = j * TW + i;
+        var n = fbm(x * 1.7 + 3.1, y * 1.7 + 1.3, z * 1.7 + 7.7, 5);
+        var r, g, b;
+        if (n > THR) {
+          var t = clamp((n - THR) / 0.17, 0, 1);
+          var dn = noise(x * 9, y * 9, z * 9) - 0.5;
+          r = lerp(104, 30, t) + dn * 20;
+          g = lerp(190, 108, t) + dn * 26;
+          b = lerp(84, 48, t) + dn * 14;
+          water[o] = 0;
+        } else {
+          var dp = clamp((THR - n) / 0.16, 0, 1);
+          r = lerp(70, 8, dp); g = lerp(184, 62, dp); b = lerp(232, 152, dp);
+          water[o] = 1;
+        }
+        gR[o] = r; gG[o] = g; gB[o] = b;
+        var c = fbm(x * 2.3 + 20, y * 3.2 + 9, z * 2.3 + 4, 5);
+        cloud[o] = smooth(0.52, 0.68, c) * 235;
+      }
+    }
+  }
+
+  // คำนวณค่าคงที่ของแต่ละพิกเซลไว้ล่วงหน้า (เฉพาะส่วนที่อยู่ในวงกลม)
+  var N = 0;
+  var pos = new Uint32Array(S * S), lonF = new Float32Array(S * S), rowA = new Uint16Array(S * S);
+  var shadeA = new Float32Array(S * S), rimA = new Float32Array(S * S), specA = new Float32Array(S * S);
+  var edgeA = new Uint8Array(S * S);
+  function prepGeometry() {
+    var Lx = -0.42, Ly = 0.38, Lz = 0.82, ll = Math.sqrt(Lx * Lx + Ly * Ly + Lz * Lz);
+    Lx /= ll; Ly /= ll; Lz /= ll;
+    var Hx = Lx, Hy = Ly, Hz = Lz + 1, hl = Math.sqrt(Hx * Hx + Hy * Hy + Hz * Hz);
+    Hx /= hl; Hy /= hl; Hz /= hl;
+    var tilt = 0.32, pitch = 0.26;
+    var ct = Math.cos(tilt), st = Math.sin(tilt), cp = Math.cos(pitch), sp = Math.sin(pitch);
+    for (var py = 0; py < S; py++) {
+      for (var px = 0; px < S; px++) {
+        var x = (px + 0.5 - cx) / R, y = -(py + 0.5 - cy) / R;
+        var d = Math.sqrt(x * x + y * y);
+        if (d > 1 + 1.2 / R) continue;
+        var edge = d > 1 ? clamp(1 - (d - 1) * R, 0, 1) : 1;
+        if (d > 1) { x /= d; y /= d; }
+        var z = Math.sqrt(Math.max(0, 1 - x * x - y * y));
+        // เอียงแกนโลก
+        var x1 = x * ct - y * st, y1 = x * st + y * ct, z1 = z;
+        var y2 = y1 * cp + z1 * sp, z2 = -y1 * sp + z1 * cp, x2 = x1;
+        var lat = Math.asin(clamp(y2, -1, 1)), lon = Math.atan2(x2, z2);
+        var nl = x * Lx + y * Ly + z * Lz;
+        var nh = x * Hx + y * Hy + z * Hz;
+        pos[N] = (py * S + px) * 4;
+        lonF[N] = lon / (2 * Math.PI) + 0.5;
+        rowA[N] = clamp(Math.floor((0.5 - lat / Math.PI) * TH), 0, TH - 1);
+        shadeA[N] = 0.24 + 0.76 * clamp((nl + 0.2) / 1.2, 0, 1);
+        rimA[N] = Math.pow(1 - z, 3);
+        specA[N] = Math.pow(Math.max(0, nh), 55);
+        edgeA[N] = Math.round(edge * 255);
+        N++;
+      }
+    }
+  }
+
+  var img = ectx.createImageData(S, S), data = img.data;
+  function drawEarth(rot) {
+    var rc = rot * 1.12;
+    for (var k = 0; k < N; k++) {
+      var u = lonF[k] - rot; u -= Math.floor(u);
+      var row = rowA[k] * TW;
+      var o = row + ((u * TW) | 0);
+      var sh = shadeA[k];
+      var r = gR[o] * sh, g = gG[o] * sh, b = gB[o] * sh;
+      if (water[o]) { var sp = specA[k] * 150; r += sp; g += sp; b += sp; }
+
+      var uc = lonF[k] - rc; uc -= Math.floor(uc);
+      var ca = cloud[row + ((uc * TW) | 0)] / 255;
+      if (ca > 0) {
+        var cs = Math.min(1, sh * 1.15 + 0.08) * 255;
+        r = r + (cs - r) * ca; g = g + (cs - g) * ca; b = b + (cs - b) * ca;
+      }
+      var rt = rimA[k] * 0.75, lit = Math.min(1, sh * 1.2 + 0.15);
+      r += (110 * lit - r) * rt; g += (185 * lit - g) * rt; b += (255 * lit - b) * rt;
+
+      var p = pos[k];
+      data[p] = r; data[p + 1] = g; data[p + 2] = b; data[p + 3] = edgeA[k];
+    }
+    ectx.putImageData(img, 0, 0);
+  }
+
+  var rot = 0, lastDraw = 0, lastT = performance.now();
+  function earthLoop(now) {
+    var dt = (now - lastT) / 1000; lastT = now;
+    if (!reduceMotion) rot += dt * (Math.PI * 2) / 150;   // หมุนครบรอบใน ~150 วินาที ทิศเดียวกันตลอด
+    if (now - lastDraw > 30) { drawEarth(rot / (Math.PI * 2)); lastDraw = now; }
+    requestAnimationFrame(earthLoop);
+  }
+  setTimeout(function () {
+    genTexture();
+    prepGeometry();
+    drawEarth(0);
+    document.getElementById("earth").classList.add("ready");
+    lastT = performance.now();
+    requestAnimationFrame(earthLoop);
+  }, 60);
+})();
+</script>
+</body>
+</html>

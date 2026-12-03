@@ -1,0 +1,984 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CPU | เว็บไซต์แนะนำสินค้าไอที</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Mitr:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --space-1: #05061a;
+    --space-2: #0b1040;
+    --space-3: #1a1160;
+    --ice: #bfe9ff;
+    --white: #ffffff;
+    --rgb: 70, 170, 255;           /* สีประจำหน้า CPU = ฟ้า */
+    --font: "Mitr", "Noto Sans Thai", "Tahoma", sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    font-family: var(--font);
+    color: var(--white);
+    background: radial-gradient(ellipse at 70% 20%, var(--space-3) 0%, var(--space-2) 45%, var(--space-1) 100%) fixed;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  canvas.bg { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+  #stars { z-index: 0; }
+  #fx { z-index: 8; pointer-events: none; }
+
+  /* ===== Header ===== */
+  header {
+    position: sticky; top: 0; z-index: 6;
+    display: flex; align-items: center; gap: 18px;
+    padding: 10px 20px;
+    background: rgba(8, 10, 45, 0.55);
+    backdrop-filter: blur(8px);
+    border-bottom: 1px solid rgba(191, 233, 255, 0.14);
+  }
+  .logo { line-height: 0; flex: none; }
+  .logo img { height: 46px; width: auto; display: block; }
+
+  .btn {
+    font: inherit; font-size: .92rem; font-weight: 500;
+    text-decoration: none; border: 0; cursor: pointer;
+    padding: 8px 18px 10px; border-radius: 14px;
+    transition: transform .08s, box-shadow .08s, filter .2s;
+    white-space: nowrap;
+  }
+  .btn.white { color: #1b2155; background: #fff; box-shadow: 0 5px 0 #9aa6c9, 0 9px 16px rgba(0,0,20,.4); }
+  .btn:hover { filter: brightness(1.05); transform: translateY(-1px); }
+  .btn.white:active, .btn.white.pressed { transform: translateY(4px); box-shadow: 0 1px 0 #9aa6c9, 0 3px 8px rgba(0,0,20,.4); }
+  .btn:focus-visible { outline: 3px solid var(--ice); outline-offset: 3px; }
+
+  /* ===== Title ===== */
+  main { position: relative; z-index: 2; }
+  .wrap { width: min(1040px, 100% - 40px); margin: 0 auto; }
+
+  .title { padding: 26px 0 10px; }
+  .title h1 {
+    font-size: 2.3rem; font-weight: 500; letter-spacing: .04em; line-height: 1.2;
+    text-shadow: 0 0 6px rgba(255,255,255,.5), 0 0 24px rgba(var(--rgb), .75);
+  }
+  .title p { margin-top: 6px; font-weight: 300; font-size: .95rem; color: var(--ice); opacity: .88; }
+
+  /* ===== เนื้อหา: รูปซ้าย ข้อมูลขวา ===== */
+  .layout {
+    display: grid; grid-template-columns: 330px 1fr; gap: 28px;
+    align-items: start; padding: 12px 0 34px;
+  }
+  .side { position: sticky; top: 92px; }
+
+  .neon {
+    position: relative;
+    border-radius: 22px;
+    background: linear-gradient(135deg, rgba(var(--rgb), .13), rgba(var(--rgb), .03));
+    backdrop-filter: blur(5px);
+    box-shadow: 0 0 6px rgba(var(--rgb), .45), 0 0 18px rgba(var(--rgb), .25), inset 0 0 16px rgba(var(--rgb), .08);
+  }
+  .neon::before {
+    content: ""; position: absolute; inset: 0; border-radius: inherit; padding: 2px;
+    background: rgb(var(--rgb));
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+            mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+            mask-composite: exclude;
+    pointer-events: none;
+  }
+
+  .pic { padding: 22px; animation: bob 8s ease-in-out infinite; }
+  .pic img {
+    display: block; width: 100%; height: auto; max-height: 330px; object-fit: contain;
+    filter: drop-shadow(0 8px 14px rgba(0,0,20,.55)) drop-shadow(0 0 12px rgba(var(--rgb), .45));
+  }
+  @keyframes bob { 50% { transform: translateY(-9px); } }
+
+  .info { display: grid; gap: 22px; }
+  .panel { padding: 24px 28px; }
+  .panel h2 {
+    font-size: 1.3rem; font-weight: 500; margin-bottom: 12px;
+    padding-left: 12px; border-left: 4px solid rgb(var(--rgb));
+    text-shadow: 0 0 12px rgba(var(--rgb), .55);
+  }
+  .panel p { font-size: .95rem; font-weight: 300; line-height: 1.85; color: #e9f3ff; }
+  .panel p + p { margin-top: 10px; }
+  .panel b { font-weight: 500; color: #d6eeff; }
+
+  /* ตารางความจุ */
+  .cap { width: 100%; border-collapse: separate; border-spacing: 0 8px; margin-top: 4px; }
+  .cap th { text-align: left; font-size: .8rem; font-weight: 300; color: var(--ice); opacity: .8; padding: 0 14px 2px; }
+  .cap td { padding: 10px 14px; font-size: .93rem; font-weight: 300; background: rgba(var(--rgb), .07); transition: background .6s ease, box-shadow .6s ease; }
+  .cap td:first-child {
+    width: 120px; font-weight: 500; font-size: 1.05rem; color: rgb(var(--rgb));
+    border-radius: 12px 0 0 12px; text-shadow: 0 0 10px rgba(var(--rgb), .7);
+  }
+  .cap td:last-child { border-radius: 0 12px 12px 0; }
+  .cap tr:hover td { background: rgba(var(--rgb), .16); }
+
+  /* การ์ด DDR */
+  .ddr { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 14px; }
+  .ddr-card {
+    padding: 18px 18px 16px; border-radius: 18px;
+    border: 1.5px solid rgba(var(--rgb), .7);
+    background: linear-gradient(160deg, rgba(var(--rgb), .13), rgba(var(--rgb), .03));
+    box-shadow: 0 0 12px rgba(var(--rgb), .22);
+    transition: transform .7s cubic-bezier(.2,.7,.2,1), box-shadow .8s ease;
+  }
+  .ddr-card:hover { transform: translateY(-4px) scale(1.03); box-shadow: 0 0 26px rgba(var(--rgb), .55); }
+  .ddr-card h3 { font-size: 1.25rem; font-weight: 500; color: rgb(var(--rgb)); text-shadow: 0 0 10px rgba(var(--rgb), .7); margin-bottom: 8px; }
+  .ddr-card ul { padding-left: 18px; }
+  .ddr-card li { font-size: .88rem; font-weight: 300; line-height: 1.7; color: #e9f3ff; }
+
+  .note {
+    padding: 14px 20px; border-radius: 16px; font-size: .88rem; font-weight: 300; line-height: 1.7;
+    color: #ffe3bf; background: rgba(255,160,60,.10); border: 1.5px dashed rgba(255,170,80,.7);
+  }
+
+  /* รายการหน้าที่ */
+  .duty { list-style: none; padding: 0; display: grid; gap: 8px; }
+  .duty li {
+    position: relative; padding: 10px 16px 10px 42px; border-radius: 12px;
+    font-size: .93rem; font-weight: 300; line-height: 1.6; color: #e9f3ff;
+    background: rgba(var(--rgb), .07); transition: background .6s ease;
+  }
+  .duty li:hover { background: rgba(var(--rgb), .16); }
+  .duty li::before {
+    content: ""; position: absolute; left: 17px; top: 50%; width: 10px; height: 10px; border-radius: 50%;
+    transform: translateY(-50%); background: rgb(var(--rgb)); box-shadow: 0 0 10px rgba(var(--rgb), .95);
+  }
+  .sub-title { margin: 20px 0 6px; font-size: 1.05rem; font-weight: 500; color: #d6eeff; text-shadow: 0 0 10px rgba(var(--rgb), .55); }
+
+  /* การ์ดเปรียบเทียบ 2 ค่าย */
+  .ddr.two { grid-template-columns: repeat(2, 1fr); }
+  .ddr-card.amd { --rgb: 255, 110, 70; }
+  .prod .desc { font-size: .86rem; font-weight: 300; line-height: 1.65; color: #e9f3ff; padding: 2px 4px 0; }
+
+  /* ===== แถบเลื่อนอุปกรณ์ (แนวนอน) ===== */
+  .sec-head { margin: 30px 0 8px; text-align: center; }
+  .sec-head h2 { font-size: 1.5rem; font-weight: 500; text-shadow: 0 0 6px rgba(255,255,255,.4), 0 0 22px rgba(var(--rgb), .7); }
+  .sec-head p { margin-top: 4px; font-size: .85rem; font-weight: 300; color: var(--ice); opacity: .8; }
+
+  .wrap { width: min(1180px, 100% - 40px); }
+  .cards4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; padding: 14px 0 70px; }
+  .cwrap { animation: drift 8s ease-in-out infinite; }
+  .cwrap:nth-child(2) { animation-duration: 9.5s; animation-delay: -3s; }
+  .cwrap:nth-child(3) { animation-duration: 8.6s; animation-delay: -5s; }
+  .cwrap:nth-child(4) { animation-duration: 9.2s; animation-delay: -2s; }
+
+  .scard {
+    display: flex; flex-direction: column; gap: 12px; height: 100%; min-height: 350px;
+    padding: 26px 22px 22px; color: inherit; text-decoration: none; outline: none;
+    background: linear-gradient(135deg, rgba(var(--rgb), .15), rgba(var(--rgb), .03));
+    box-shadow: 0 0 6px rgba(var(--rgb), .45), 0 0 18px rgba(var(--rgb), .25), inset 0 0 16px rgba(var(--rgb), .08);
+    transition: transform .7s cubic-bezier(.2,.7,.2,1), box-shadow .9s ease;
+  }
+  .scard::before { background: rgb(var(--rgb)); }
+  .scard:hover, .scard:focus-visible {
+    transform: scale(1.04);
+    box-shadow: 0 0 10px rgba(var(--rgb), .8), 0 0 40px rgba(var(--rgb), .5), inset 0 0 24px rgba(var(--rgb), .14);
+  }
+  .scard:active { transform: scale(.98); transition-duration: .12s; }
+  .num {
+    position: absolute; top: 16px; right: 18px; width: 32px; height: 32px; border-radius: 10px;
+    display: grid; place-items: center; font-weight: 500; color: #0b1040; background: rgb(var(--rgb));
+    box-shadow: 0 3px 0 rgba(0,0,0,.35), 0 0 12px rgba(var(--rgb), .6);
+  }
+  .sicon {
+    width: 78px; height: 78px; border-radius: 22px; display: grid; place-items: center;
+    border: 1.5px solid rgba(var(--rgb), .75); background: rgba(var(--rgb), .1);
+    box-shadow: 0 0 16px rgba(var(--rgb), .4);
+    animation: bob2 6s ease-in-out infinite;
+  }
+  .sicon svg { width: 56%; height: 56%; fill: none; stroke: rgb(var(--rgb)); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 0 5px rgba(var(--rgb), .9)); }
+  @keyframes bob2 { 50% { transform: translateY(-6px) rotate(2deg); } }
+  .scard h3 { font-size: 1.35rem; font-weight: 500; line-height: 1.3; text-shadow: 0 0 10px rgba(var(--rgb), .6); }
+  .scard h3 small { display: block; margin-top: 2px; font-size: .82rem; font-weight: 300; color: var(--ice); text-shadow: none; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chips span {
+    padding: 4px 12px; border-radius: 999px; font-size: .8rem; font-weight: 400;
+    border: 1.5px solid rgba(var(--rgb), .8); background: rgba(var(--rgb), .1);
+  }
+  .scard p { font-size: .9rem; font-weight: 300; line-height: 1.75; color: #e9f3ff; }
+  .go { margin-top: auto; font-size: .86rem; font-weight: 400; color: rgb(var(--rgb)); text-shadow: 0 0 10px rgba(var(--rgb), .6); }
+
+  /* สรุป */
+  .summary { padding: 18px 26px; font-size: .95rem; font-weight: 400; line-height: 1.8; color: #e9f3ff; }
+  .summary b { font-weight: 500; color: #d6eeff; }
+
+  /* ===== แนะนำสินค้า ===== */
+  .products { padding: 6px 0 72px; }
+  .products-head { text-align: center; margin-bottom: 24px; }
+  .products-head h2 {
+    font-size: 1.8rem; font-weight: 500; letter-spacing: .02em;
+    text-shadow: 0 0 6px rgba(255,255,255,.4), 0 0 24px rgba(var(--rgb), .75);
+  }
+  .products-head p { margin-top: 4px; font-weight: 300; color: var(--ice); }
+
+  .prod-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; }
+  .prod-wrap { animation: drift 8s ease-in-out infinite; }
+  .prod-wrap:nth-child(2) { animation-duration: 9.5s; animation-delay: -3s; }
+  .prod-wrap:nth-child(3) { animation-duration: 8.6s; animation-delay: -5s; }
+  @keyframes drift { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-7px); } }
+
+  .prod {
+    height: 100%; display: flex; flex-direction: column; gap: 12px;
+    padding: 22px 22px 20px;
+    transition: transform .7s cubic-bezier(.2,.7,.2,1), box-shadow .9s ease;
+  }
+  .prod:hover {
+    transform: scale(1.04);
+    box-shadow: 0 0 10px rgba(var(--rgb), .75), 0 0 38px rgba(var(--rgb), .5), inset 0 0 24px rgba(var(--rgb), .14);
+  }
+  .badge {
+    align-self: flex-start; font-size: .82rem; font-weight: 500; color: #07264f;
+    padding: 5px 14px 6px; border-radius: 12px; background: #8fd4ff;
+    box-shadow: 0 3px 0 #2a74e6, 0 0 12px rgba(var(--rgb), .5);
+  }
+  .prod h3 { font-size: 1rem; font-weight: 500; line-height: 1.55; }
+  .specs { list-style: none; padding: 0; display: grid; gap: 7px; }
+  .specs li {
+    display: flex; justify-content: space-between; gap: 10px;
+    font-size: .88rem; font-weight: 300; padding: 6px 12px; border-radius: 10px;
+    background: rgba(255,255,255,.05);
+  }
+  .specs b { font-weight: 400; color: #b9e2ff; }
+  .price {
+    margin-top: auto; padding-top: 8px; text-align: right;
+    font-size: 1.65rem; font-weight: 500; color: #fff;
+    text-shadow: 0 0 12px rgba(var(--rgb), .75);
+  }
+  .price small { font-size: .78rem; font-weight: 300; color: var(--ice); margin-right: 8px; text-shadow: none; }
+  .prod-note { margin-top: 24px; text-align: center; font-size: .8rem; font-weight: 300; color: rgba(191,233,255,.7); }
+
+  /* เลื่อนลงแล้วค่อยๆ โผล่ขึ้นมา */
+  .reveal { opacity: 0; transform: translateY(22px); transition: opacity .8s ease, transform .8s cubic-bezier(.2,.7,.2,1); }
+  .reveal.in { opacity: 1; transform: none; }
+
+  /* ฉากเปลี่ยนหน้า + วงกดปุ่ม */
+  .fade { position: fixed; inset: 0; z-index: 20; pointer-events: none; background: #05061a; opacity: 1; transition: opacity .5s ease; }
+  .fade.off { opacity: 0; }
+  .ripple {
+    position: fixed; z-index: 15; pointer-events: none; border-radius: 50%;
+    border: 3px solid rgba(255,255,255,.9);
+    transform: translate(-50%, -50%) scale(0);
+    animation: ripple .6s ease-out forwards;
+  }
+  @keyframes ripple { to { transform: translate(-50%, -50%) scale(1); opacity: 0; } }
+
+  @media (max-width: 860px) {
+    .layout { grid-template-columns: 1fr; }
+    .side { position: static; width: min(300px, 100%); margin: 0 auto; }
+    .ddr, .ddr.two, .prod-grid { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 640px) {
+    .title h1 { font-size: 1.9rem; }
+    .panel { padding: 20px 18px; }
+    .logo img { height: 38px; }
+    .btn { font-size: .82rem; padding: 7px 13px 9px; }
+    .cap td:first-child { width: 80px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .pic, .prod-wrap, .sicon { animation: none; }
+    .cwrap { animation: none; }
+    .reveal { opacity: 1; transform: none; transition: none; }
+  }
+  @media (max-width: 1000px) { .cards4 { grid-template-columns: repeat(2, 1fr); } }
+  @media (max-width: 560px)  { .cards4 { grid-template-columns: 1fr; } .scard { min-height: 320px; } }
+  /* ================= หน้า RAM (เลย์เอาต์แนะนำสินค้าแบบโต้ตอบ) ================= */
+  .wrap { width: min(1120px, 100% - 40px); }
+  .tags { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+  .tags span { padding: 4px 12px; border-radius: 999px; font-size: .8rem; font-weight: 400; border: 1.5px solid rgba(var(--rgb), .8); background: rgba(var(--rgb), .1); }
+  .row { display: flex; flex-wrap: wrap; gap: 12px; }
+  .pill {
+    font: inherit; font-size: .9rem; font-weight: 500; cursor: pointer; padding: 9px 16px 11px; border-radius: 14px;
+    color: #fff; background: rgba(255,255,255,.08); border: 1.5px solid rgba(var(--rgb), .7); box-shadow: 0 4px 0 rgba(var(--rgb), .45);
+    transition: transform .1s, box-shadow .1s, background .3s, color .3s;
+  }
+  .pill:hover { background: rgba(var(--rgb), .2); }
+  .pill.on { color: #1b2155; background: #fff; border-color: #fff; box-shadow: 0 4px 0 #9aa6c9, 0 0 14px rgba(255,255,255,.45); }
+  .pill:active { transform: translateY(3px); box-shadow: 0 1px 0 #9aa6c9; }
+  .pill:focus-visible, .dchip:focus-visible { outline: 3px solid var(--ice); outline-offset: 3px; }
+  .info-card { margin-top: 14px; padding: 14px 18px; border-radius: 16px; background: rgba(var(--rgb), .1); border: 1.5px dashed rgba(var(--rgb), .6); animation: popIn .5s cubic-bezier(.3,1.2,.5,1); }
+  @keyframes popIn { from { opacity: 0; transform: translateY(10px) scale(.97); } to { opacity: 1; transform: none; } }
+  .info-card h3 { font-size: 1.08rem; font-weight: 500; text-shadow: 0 0 10px rgba(var(--rgb), .6); }
+  .info-card p { margin-top: 6px; font-size: .9rem; font-weight: 300; line-height: 1.8; color: #e9f3ff; }
+  .mbar { height: 12px; border-radius: 10px; background: rgba(255,255,255,.08); overflow: hidden; box-shadow: inset 0 0 8px rgba(0,0,0,.35); }
+  .mbar i { display: block; height: 100%; width: 0; border-radius: inherit; background: linear-gradient(90deg, rgba(var(--tc, var(--rgb)), .6), rgb(var(--tc, var(--rgb)))); box-shadow: 0 0 12px rgba(var(--tc, var(--rgb)), .9); transition: width .9s cubic-bezier(.3,1.2,.5,1); }
+
+  /* --- ฮีโร่ --- */
+  .rh { display: grid; grid-template-columns: 1.25fr 1fr; gap: 30px; align-items: center; padding: 28px 32px; }
+  .rh h2 { font-size: 1.25rem; }
+  .rh p { margin-top: 8px; }
+  .rh-pic { position: relative; display: grid; place-items: center; min-height: 200px; }
+  .rh-pic::before { content: ""; position: absolute; width: 90%; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle, rgba(var(--rgb), .3), transparent 66%); pointer-events: none; }
+  .rh-pic img { position: relative; width: min(100%, 360px); height: auto; display: block; animation: bobR 7s ease-in-out infinite; filter: drop-shadow(0 12px 16px rgba(0,0,20,.55)) drop-shadow(0 0 16px rgba(var(--rgb), .5)); }
+  @keyframes bobR { 50% { transform: translateY(-10px) rotate(1.5deg); } }
+
+  /* --- 1) ที่ปรึกษาความจุ --- */
+  .adv { display: grid; grid-template-columns: 1fr 1fr; gap: 30px; align-items: center; padding: 26px 30px; }
+  .adv h3.q { font-size: .95rem; font-weight: 400; color: rgb(var(--rgb)); margin-bottom: 10px; }
+  .stick-wrap { position: relative; display: grid; place-items: center; }
+  .stick-wrap::before { content: ""; position: absolute; width: 85%; aspect-ratio: 2.4; border-radius: 50%; background: radial-gradient(circle, rgba(var(--rgb), .25), transparent 68%); pointer-events: none; }
+  .stick-svg { position: relative; width: 100%; max-width: 460px; height: auto; overflow: visible; filter: drop-shadow(0 10px 14px rgba(0,0,20,.5)); }
+  .chipx { fill: #1b2155; stroke: rgba(150,255,190,.35); stroke-width: 2; transition: fill .5s, filter .5s; }
+  .chipx.on { fill: #4ade80; stroke: #d6ffe6; filter: drop-shadow(0 0 8px rgba(74,222,128,.9)); }
+  .ladder4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 14px; }
+  .lad { text-align: center; padding: 10px 0; border-radius: 14px; font-weight: 500; border: 1.5px solid rgba(var(--rgb), .5); background: rgba(var(--rgb), .06); transition: transform .5s cubic-bezier(.3,1.5,.5,1), background .3s, color .3s, box-shadow .4s; }
+  .lad.on { color: #1b2155; background: #fff; transform: translateY(-5px) scale(1.07); box-shadow: 0 5px 0 #9aa6c9, 0 0 20px rgba(255,255,255,.55); }
+  .reco-big { margin-top: 14px; font-size: 2.2rem; font-weight: 500; line-height: 1.1; text-shadow: 0 0 6px rgba(255,255,255,.5), 0 0 24px rgba(var(--rgb), .9); }
+  .reco-big small { font-size: .95rem; font-weight: 300; margin-left: 6px; color: var(--ice); text-shadow: none; }
+
+  /* --- 2) รุ่น DDR --- */
+  .dd { padding: 26px 30px; }
+  .ddbar { margin-top: 18px; }
+  .ddtrack { position: relative; height: 18px; border-radius: 10px; background: rgba(255,255,255,.08); box-shadow: inset 0 0 8px rgba(0,0,0,.35); }
+  .ddfill { position: absolute; top: 0; bottom: 0; border-radius: inherit; background: linear-gradient(90deg, #2fbf6a, #b8ffd4); box-shadow: 0 0 14px rgba(var(--rgb), .9); transition: left .8s cubic-bezier(.3,1.2,.5,1), width .8s cubic-bezier(.3,1.2,.5,1); }
+  .ddscale { display: flex; justify-content: space-between; margin-top: 6px; font-size: .74rem; font-weight: 300; color: var(--ice); opacity: .85; }
+  .ddlist { list-style: none; padding: 0; margin-top: 10px; display: grid; gap: 6px; }
+  .ddlist li { font-size: .88rem; font-weight: 300; line-height: 1.65; padding: 7px 12px; border-radius: 10px; background: rgba(255,255,255,.06); }
+  .warnbox { margin-top: 12px; padding: 10px 14px; border-radius: 12px; font-size: .86rem; line-height: 1.65; background: rgba(255,200,90,.12); border-left: 3px solid #ffc85a; }
+
+  /* --- 3) อ่านชื่อสินค้า --- */
+  .decode-line { display: flex; flex-wrap: wrap; gap: 10px; padding: 16px; margin-top: 12px; border-radius: 18px; background: rgba(255,255,255,.06); border: 2px solid rgba(255,255,255,.3); box-shadow: inset 0 0 20px rgba(0,0,0,.25); }
+  .dchip { font: inherit; font-size: 1.05rem; font-weight: 500; color: #fff; cursor: pointer; padding: 10px 16px; border-radius: 12px; border: 1.5px solid rgba(var(--rgb), .55); background: rgba(var(--rgb), .08); transition: transform .4s cubic-bezier(.3,1.5,.5,1), background .3s, box-shadow .4s, border-color .3s; }
+  .dchip small { display: block; font-size: .66rem; font-weight: 300; color: var(--ice); letter-spacing: .05em; }
+  .dchip:hover { transform: translateY(-3px); background: rgba(var(--rgb), .2); }
+  .dchip.on { transform: translateY(-4px) scale(1.05); border-color: #fff; background: rgba(var(--rgb), .3); box-shadow: 0 0 18px rgba(var(--rgb), .8); }
+  .todo { list-style: none; counter-reset: t; padding: 0; margin-top: 14px; display: grid; gap: 8px; }
+  .todo li { counter-increment: t; position: relative; padding: 10px 14px 10px 52px; border-radius: 12px; font-size: .88rem; font-weight: 300; line-height: 1.6; background: rgba(var(--rgb), .08); }
+  .todo li::before { content: counter(t); position: absolute; left: 12px; top: 50%; transform: translateY(-50%); width: 28px; height: 28px; border-radius: 9px; display: grid; place-items: center; font-weight: 500; color: #0b3b1f; background: rgb(var(--rgb)); box-shadow: 0 3px 0 rgba(0,0,0,.35); }
+  .todo b { font-weight: 500; color: #d5ffe6; margin-right: 4px; }
+
+  /* --- 4) แนะนำสินค้า (แถวกว้าง ชัดเจนทั้ง 3 ระดับ) --- */
+  .pcs { display: grid; gap: 20px; margin-top: 8px; }
+  .pc-wrap { animation: drift 8s ease-in-out infinite; }
+  .pc-wrap:nth-child(2) { animation-duration: 9.5s; animation-delay: -3s; }
+  .pc-wrap:nth-child(3) { animation-duration: 8.6s; animation-delay: -5s; }
+  .pc {
+    display: grid; grid-template-columns: 230px 1.25fr 1fr; gap: 26px; align-items: center; padding: 22px 28px;
+    background: linear-gradient(135deg, rgba(var(--tc), .17), rgba(var(--tc), .04));
+    box-shadow: 0 0 6px rgba(var(--tc), .45), 0 0 18px rgba(var(--tc), .25), inset 0 0 16px rgba(var(--tc), .08);
+    transition: transform .6s cubic-bezier(.3,1.3,.5,1), box-shadow .8s;
+  }
+  .pc::before { background: rgb(var(--tc)); }
+  .pc:hover { transform: scale(1.02); box-shadow: 0 0 10px rgba(var(--tc), .8), 0 0 38px rgba(var(--tc), .5), inset 0 0 24px rgba(var(--tc), .14); }
+  .pc.match { box-shadow: 0 0 12px rgba(var(--tc), .9), 0 0 44px rgba(var(--tc), .6), inset 0 0 24px rgba(var(--tc), .14); }
+  .pc .lv { display: grid; gap: 8px; }
+  .pc .tg { justify-self: start; padding: 5px 14px 6px; border-radius: 12px; font-size: .82rem; font-weight: 500; color: #0b1040; background: rgb(var(--tc)); box-shadow: 0 3px 0 rgba(0,0,0,.35), 0 0 12px rgba(var(--tc), .6); }
+  .pc .cost { font-size: 2rem; font-weight: 500; line-height: 1.15; text-shadow: 0 0 12px rgba(var(--tc), .8); }
+  .pc .lv small { font-size: .78rem; font-weight: 300; color: var(--ice); }
+  .pc h4 { font-size: .84rem; font-weight: 400; color: rgb(var(--tc)); margin-bottom: 6px; }
+  .pc h3 { font-size: 1rem; font-weight: 500; line-height: 1.55; }
+  .pc .flags { display: grid; gap: 6px; margin-top: 10px; }
+  .pc .flag { font-size: .8rem; font-weight: 400; line-height: 1.5; padding: 5px 10px; border-radius: 9px; background: rgba(255,255,255,.07); }
+  .pc .flag.ok { background: rgba(74,222,128,.2); color: #d5ffe6; }
+  .pc .flag.bad { background: rgba(255,90,100,.2); color: #ffd0d3; }
+  .pc .flag.warn { background: rgba(255,200,90,.18); color: #ffe9b8; }
+  .pc ul.sp { list-style: none; padding: 0; display: grid; gap: 6px; }
+  .pc ul.sp li { display: flex; justify-content: space-between; gap: 10px; font-size: .86rem; font-weight: 300; padding: 6px 12px; border-radius: 10px; background: rgba(255,255,255,.06); }
+  .pc ul.sp b { font-weight: 400; color: #d5ffe6; }
+  .pc .gb { margin-top: 10px; font-size: .78rem; font-weight: 300; color: var(--ice); }
+  .pc .gb div.t { margin-bottom: 5px; display: flex; justify-content: space-between; }
+  .pc .desc2 { margin-top: 10px; font-size: .88rem; font-weight: 300; line-height: 1.7; }
+  .insight { margin-top: 18px; padding: 12px 18px; border-radius: 14px; font-size: .9rem; line-height: 1.7; text-align: center; background: rgba(var(--rgb), .12); border: 1.5px dashed rgba(var(--rgb), .6); }
+
+  @media (max-width: 900px) {
+    .rh, .adv { grid-template-columns: 1fr; }
+    .rh-pic { order: -1; }
+    .pc { grid-template-columns: 1fr; gap: 14px; }
+  }
+  @media (max-width: 560px) {
+    .rh, .adv, .dd { padding: 20px 16px; }
+    .ladder4 { gap: 6px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .rh-pic img, .pc-wrap, .info-card { animation: none; }
+    .ddfill, .mbar i, .lad { transition-duration: .01s; }
+  }
+  /* ================= ส่วนเพิ่มของหน้า CPU ================= */
+  .pc ul.sp b, .todo b { color: #dff0ff; }
+  .todo li::before { color: #06265a; }
+  .ladder3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 14px; }
+  .cpu-svg { position: relative; width: 100%; max-width: 300px; height: auto; display: block; overflow: visible; filter: drop-shadow(0 10px 14px rgba(0,0,20,.5)); }
+  .corecell { fill: #14205e; stroke: rgba(150,210,255,.35); stroke-width: 2; transition: fill .5s, filter .5s; }
+  .corecell.on { fill: #46aaff; stroke: #dff0ff; filter: drop-shadow(0 0 8px rgba(70,170,255,.95)); }
+  .x3d { opacity: 0; transition: opacity .5s; }
+  .x3d.on { opacity: 1; }
+
+  /* ตัวสาธิต Core / Thread */
+  .cores-wrap { display: grid; grid-template-columns: 1.3fr 1fr; gap: 30px; align-items: center; padding: 26px 30px; }
+  .coregrid { display: grid; grid-template-columns: repeat(8, 1fr); gap: 10px; }
+  .core { display: flex; flex-direction: column; gap: 6px; padding: 9px 7px 10px; border-radius: 12px; border: 1.5px solid rgba(var(--rgb), .25); background: rgba(255,255,255,.03); opacity: .35; transform: scale(.94); transition: opacity .5s, transform .5s cubic-bezier(.3,1.5,.5,1), border-color .4s, background .4s, box-shadow .5s; }
+  .core b { font-size: .72rem; font-weight: 500; text-align: center; }
+  .core .th { display: block; height: 7px; border-radius: 4px; background: rgba(255,255,255,.12); overflow: hidden; }
+  .core .th::after { content: ""; display: block; height: 100%; width: 0; background: rgb(var(--rgb)); border-radius: 4px; }
+  .core.on { opacity: 1; transform: none; border-color: rgb(var(--rgb)); background: rgba(var(--rgb), .14); box-shadow: 0 0 12px rgba(var(--rgb), .6); }
+  .core.on .th::after { animation: work 2.6s ease-in-out infinite; animation-delay: var(--d, 0s); }
+  .core.on .th + .th::after { animation-delay: calc(var(--d, 0s) + .7s); }
+  @keyframes work { 0%, 100% { width: 12%; } 50% { width: 100%; } }
+  .big-ct { font-size: 2.6rem; font-weight: 500; line-height: 1.1; text-shadow: 0 0 6px rgba(255,255,255,.5), 0 0 24px rgba(var(--rgb), .9); }
+  .big-ct small { font-size: .95rem; font-weight: 300; margin-left: 6px; color: var(--ice); text-shadow: none; }
+  input[type=range].slider { width: 100%; margin: 14px 0 4px; background: transparent; -webkit-appearance: none; appearance: none; height: 34px; cursor: pointer; }
+  input[type=range].slider::-webkit-slider-runnable-track { height: 12px; border-radius: 10px; background: linear-gradient(90deg, rgba(var(--rgb), .3), rgb(var(--rgb))); box-shadow: 0 0 14px rgba(var(--rgb), .55); }
+  input[type=range].slider::-moz-range-track { height: 12px; border-radius: 10px; background: linear-gradient(90deg, rgba(var(--rgb), .3), rgb(var(--rgb))); }
+  input[type=range].slider::-webkit-slider-thumb { -webkit-appearance: none; width: 34px; height: 34px; margin-top: -11px; border-radius: 12px; background: #fff; border: 0; box-shadow: 0 4px 0 #9aa6c9, 0 0 16px rgba(255,255,255,.6); }
+  input[type=range].slider::-moz-range-thumb { width: 34px; height: 34px; border-radius: 12px; background: #fff; border: 0; box-shadow: 0 4px 0 #9aa6c9; }
+  .ticks { display: flex; justify-content: space-between; font-size: .75rem; font-weight: 300; color: var(--ice); opacity: .85; }
+
+  /* Intel vs AMD */
+  .vs-pills { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; margin: 8px 0 18px; }
+  .vs { display: grid; grid-template-columns: 1fr 70px 1fr; gap: 14px; align-items: stretch; }
+  .vs-badge { align-self: center; justify-self: center; width: 64px; height: 64px; display: grid; place-items: center; border-radius: 50%; font-size: 1.3rem; font-weight: 500; color: #1b2155; background: #fff; box-shadow: 0 5px 0 #9aa6c9, 0 0 24px rgba(255,255,255,.55); animation: bobV 3s ease-in-out infinite; }
+  @keyframes bobV { 50% { transform: scale(1.1) rotate(-6deg); } }
+  .vsc { padding: 22px 22px 20px; border-radius: 22px; transition: transform .6s cubic-bezier(.3,1.3,.5,1), box-shadow .6s, opacity .5s, filter .5s; background: linear-gradient(135deg, rgba(var(--rgb), .17), rgba(var(--rgb), .04)); box-shadow: 0 0 6px rgba(var(--rgb), .45), 0 0 18px rgba(var(--rgb), .25); }
+  .vsc::before { background: rgb(var(--rgb)); }
+  .vsc h3 { font-size: 1.35rem; font-weight: 500; text-shadow: 0 0 12px rgba(var(--rgb), .8); }
+  .vsc h3 small { display: block; font-size: .78rem; font-weight: 300; color: var(--ice); text-shadow: none; }
+  .vsc ul { list-style: none; padding: 0; margin-top: 12px; display: grid; gap: 7px; }
+  .vsc li { font-size: .88rem; font-weight: 300; line-height: 1.65; padding: 7px 12px; border-radius: 10px; background: rgba(255,255,255,.06); }
+  .vsc .crown { display: none; position: absolute; top: -14px; right: 18px; padding: 4px 14px 6px; border-radius: 12px; font-size: .82rem; font-weight: 500; color: #1b2155; background: #ffd34d; box-shadow: 0 3px 0 #b8901a, 0 0 14px rgba(255,211,77,.8); }
+  .vsc .reason { display: none; margin-top: 12px; padding: 8px 12px; border-radius: 10px; font-size: .84rem; font-weight: 500; line-height: 1.55; color: #1b2155; background: #ffd34d; box-shadow: 0 3px 0 #b8901a, 0 0 14px rgba(255,211,77,.55); }
+  .vsc.has-adv { transform: scale(1.03); box-shadow: 0 0 10px rgba(var(--rgb), .85), 0 0 36px rgba(var(--rgb), .5); }
+  .vsc.has-adv .crown, .vsc.has-adv .reason { display: block; animation: popIn .5s cubic-bezier(.3,1.5,.5,1); }
+  .vsc.no-adv { opacity: .75; filter: saturate(.75); }
+  .verdict { margin-top: 18px; text-align: center; padding: 12px 18px; border-radius: 14px; font-size: .92rem; line-height: 1.7; background: rgba(var(--rgb), .12); border: 1.5px dashed rgba(var(--rgb), .6); }
+
+  @media (max-width: 900px) {
+    .cores-wrap { grid-template-columns: 1fr; }
+    .vs { grid-template-columns: 1fr; }
+    .vs-badge { margin: 4px auto; }
+    .coregrid { grid-template-columns: repeat(4, 1fr); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .core.on .th::after, .vs-badge { animation: none; }
+    .core.on .th::after { width: 70%; }
+  }
+</style>
+</head>
+<body>
+
+<canvas id="stars" class="bg" aria-hidden="true"></canvas>
+<canvas id="fx" class="bg" aria-hidden="true"></canvas>
+
+<header>
+  <div class="logo"><img src="images/LOGO.png" alt="LOGO"></div>
+  <a class="btn white" id="back" href="computer.html">← กลับ COMPUTER</a>
+</header>
+
+<main>
+  <div class="wrap">
+    <section class="title">
+      <h1>CPU</h1>
+      <p>หน่วยประมวลผลกลาง · เลือกซื้อให้ถูกรุ่น ถูกงาน</p>
+    </section>
+
+    <section class="neon panel rh reveal" style="margin-top: 14px">
+      <div>
+        <h2>CPU คืออะไร</h2>
+        <p><b>CPU (Central Processing Unit)</b> คือ หน่วยประมวลผลกลาง เปรียบเสมือนสมองของคอมพิวเตอร์ ทำหน้าที่ประมวลผลคำสั่ง คำนวณข้อมูล และควบคุมการทำงานของอุปกรณ์ต่างๆ ภายในคอมพิวเตอร์ ช่วยให้เครื่องทำงานได้รวดเร็วและมีประสิทธิภาพ</p>
+        <p>การเลือกซื้อ CPU ให้ดู <b>จำนวนคอร์</b> <b>ความเร็ว (GHz)</b> และ <b>Socket</b> ให้เหมาะกับการใช้งานและตรงกับเมนบอร์ด</p>
+        <div class="tags"><span>ประมวลผลคำสั่ง</span><span>คำนวณข้อมูล</span><span>ควบคุมอุปกรณ์</span><span>Core / Thread</span><span>GHz</span><span>Socket</span></div>
+      </div>
+      <div class="rh-pic"><img src="images/CPU.png" alt="CPU" onerror="this.style.display='none'"></div>
+    </section>
+
+    <!-- 1) ที่ปรึกษา -->
+    <div class="sec-head reveal">
+      <h2>คุณควรใช้ CPU ระดับไหน</h2>
+      <p>เลือกสิ่งที่คุณทำกับคอมพิวเตอร์ (เลือกได้หลายข้อ) แล้วดูระดับที่แนะนำ</p>
+    </div>
+    <section class="neon panel adv reveal">
+      <div>
+        <h3 class="q">คุณใช้คอมพิวเตอร์ทำอะไรบ้าง</h3>
+        <div class="row" id="tasks">
+          <button class="pill" type="button" aria-pressed="false" data-l="1">เรียน / งานเอกสาร</button>
+          <button class="pill" type="button" aria-pressed="false" data-l="1">เล่นเกมทั่วไป</button>
+          <button class="pill" type="button" aria-pressed="false" data-l="2">ตัดต่อวิดีโอ / เปิดหลายโปรแกรม</button>
+          <button class="pill" type="button" aria-pressed="false" data-l="3">เล่นเกมจริงจัง / สตรีมเกม</button>
+          <button class="pill" type="button" aria-pressed="false" data-l="3">งาน 3D / เรนเดอร์</button>
+        </div>
+        <div class="ladder3" id="ladder"><div class="lad" data-l="1">ระดับ 1</div><div class="lad" data-l="2">ระดับ 2</div><div class="lad" data-l="3">ระดับ 3</div></div>
+      </div>
+      <div>
+        <div class="stick-wrap"><svg class="cpu-svg" viewBox="0 0 300 300" role="img" aria-label="ภาพชิป CPU ที่ไฟคอร์ติดตามระดับที่แนะนำ">
+            <path d="M68 26v22M68 252v22M26 68h22M252 68h22M92 26v22M92 252v22M26 92h22M252 92h22M116 26v22M116 252v22M26 116h22M252 116h22M140 26v22M140 252v22M26 140h22M252 140h22M164 26v22M164 252v22M26 164h22M252 164h22M188 26v22M188 252v22M26 188h22M252 188h22M212 26v22M212 252v22M26 212h22M252 212h22M236 26v22M236 252v22M26 236h22M252 236h22" stroke="#ffd34d" stroke-width="7" stroke-linecap="round" fill="none"/>
+            <rect x="46" y="46" width="208" height="208" rx="24" fill="#1f2f86" stroke="#9fd2ff" stroke-width="4"/>
+            <rect x="56" y="56" width="188" height="188" rx="16" fill="#0b1040"/>
+            <g id="coreCells"><rect class="corecell" x="66" y="66" width="36" height="36" rx="7"/><rect class="corecell" x="110" y="66" width="36" height="36" rx="7"/><rect class="corecell" x="154" y="66" width="36" height="36" rx="7"/><rect class="corecell" x="198" y="66" width="36" height="36" rx="7"/><rect class="corecell" x="66" y="110" width="36" height="36" rx="7"/><rect class="corecell" x="110" y="110" width="36" height="36" rx="7"/><rect class="corecell" x="154" y="110" width="36" height="36" rx="7"/><rect class="corecell" x="198" y="110" width="36" height="36" rx="7"/><rect class="corecell" x="66" y="154" width="36" height="36" rx="7"/><rect class="corecell" x="110" y="154" width="36" height="36" rx="7"/><rect class="corecell" x="154" y="154" width="36" height="36" rx="7"/><rect class="corecell" x="198" y="154" width="36" height="36" rx="7"/><rect class="corecell" x="66" y="198" width="36" height="36" rx="7"/><rect class="corecell" x="110" y="198" width="36" height="36" rx="7"/><rect class="corecell" x="154" y="198" width="36" height="36" rx="7"/><rect class="corecell" x="198" y="198" width="36" height="36" rx="7"/></g>
+            <g class="x3d" id="x3d"><rect x="196" y="22" width="84" height="30" rx="10" fill="#ffd34d"/><text x="238" y="43" text-anchor="middle" font-family="Mitr, Tahoma, sans-serif" font-size="16" font-weight="700" fill="#1b2155">X3D</text></g>
+          </svg></div>
+        <div class="reco-big" id="recoBig"></div>
+        <div class="info-card" id="recoInfo" aria-live="polite"><p id="recoText"></p></div>
+      </div>
+    </section>
+
+    <!-- 2) Core / Thread -->
+    <div class="sec-head reveal">
+      <h2>Core และ Thread คืออะไร</h2>
+      <p>ลากแถบเพื่อเพิ่มจำนวนคอร์ แล้วดูว่างานที่ทำได้พร้อมกันเพิ่มขึ้นอย่างไร</p>
+    </div>
+    <section class="neon panel cores-wrap reveal">
+      <div>
+        <div class="coregrid" id="coreGrid" aria-label="ภาพแสดงคอร์และเธรดของ CPU"></div>
+        <p class="note" style="margin-top:12px">แต่ละกล่องคือ 1 Core (แกนประมวลผล) และแถบสองแถบคือ 2 Thread (ชุดคำสั่งที่ประมวลผลได้) ตัวอย่างนี้สมมติ 1 คอร์ต่อ 2 เธรดเหมือนหลายรุ่นในท้องตลาด</p>
+      </div>
+      <div>
+        <div class="big-ct"><span id="ctNum">6</span> Core<small id="ctTh">12 Thread</small></div>
+        <input class="slider" id="slider" type="range" min="0" max="5" step="1" value="2" aria-label="จำนวนคอร์">
+        <div class="ticks"><span>2</span><span>4</span><span>6</span><span>8</span><span>12</span><span>16</span></div>
+        <div class="info-card" id="coreInfo" aria-live="polite"><p id="coreText"></p></div>
+        <div class="warnbox">คอร์เยอะไม่ได้แปลว่าแรงกว่าเสมอไป ความเร็ว (GHz) และสถาปัตยกรรมของ CPU ก็สำคัญ และบางรุ่น (เช่น Intel รุ่นใหม่) มีคอร์หลายแบบ จำนวนเธรดต่อคอร์จึงไม่เท่ากัน</div>
+      </div>
+    </section>
+
+    <!-- 3) Intel vs AMD -->
+    <div class="sec-head reveal">
+      <h2>Intel หรือ AMD</h2>
+      <p>CPU ที่นิยมมี 2 ค่าย เลือกการใช้งาน แล้วดูว่าฝั่งไหนมีจุดเด่น</p>
+    </div>
+    <section class="neon panel reveal">
+      <div class="vs-pills" id="vsPills">
+        <button class="pill on" type="button" data-u="general">งานทั่วไป</button>
+        <button class="pill" type="button" data-u="game">เล่นเกม</button>
+        <button class="pill" type="button" data-u="heavy">ตัดต่อ / งานหนัก</button>
+        <button class="pill" type="button" data-u="budget">งบจำกัด</button>
+      </div>
+      <div class="vs" id="vs">
+        <article class="neon vsc intel" style="--rgb: 70, 170, 255">
+          <span class="crown">มีจุดเด่น</span>
+          <h3>Intel <small>ตระกูล Core และ Core Ultra</small></h3>
+          <div class="reason"></div>
+          <ul>
+            <li>CPU ตระกูล Core และ Core Ultra</li>
+            <li>มีรุ่นให้เลือกหลายระดับ</li>
+            <li>มีจุดเด่นด้านการทำงานทั่วไปและงานประมวลผล</li>
+          </ul>
+        </article>
+        <div class="vs-badge">VS</div>
+        <article class="neon vsc amd" style="--rgb: 255, 80, 90">
+          <span class="crown">มีจุดเด่น</span>
+          <h3>AMD <small>ตระกูล Ryzen</small></h3>
+          <div class="reason"></div>
+          <ul>
+            <li>CPU ตระกูล Ryzen</li>
+            <li>มีรุ่นให้เลือกหลายระดับ</li>
+            <li>มีจุดเด่นด้านประสิทธิภาพการเล่นเกมในรุ่น X3D และความคุ้มค่าในหลายรุ่น</li>
+          </ul>
+        </article>
+      </div>
+      <div class="verdict" id="verdict"></div>
+    </section>
+
+    <!-- 4) Socket -->
+    <div class="sec-head reveal">
+      <h2>เมนบอร์ดของคุณใช้ Socket อะไร</h2>
+      <p>CPU แต่ละรุ่นรองรับ Socket ต่างกัน ใช้สลับกันไม่ได้ เลือก Socket ของเมนบอร์ด แล้วแถวสินค้าด้านล่างจะบอกว่าใช้ได้หรือไม่</p>
+    </div>
+    <section class="neon panel dd reveal">
+      <div class="row" id="sockTabs" role="tablist">
+        <button class="pill" type="button" data-s="AM4">AM4</button>
+        <button class="pill on" type="button" data-s="AM5">AM5</button>
+        <button class="pill" type="button" data-s="LGA">Intel (LGA)</button>
+      </div>
+      <div class="info-card" id="sockInfo" aria-live="polite">
+        <h3 id="sockTitle"></h3>
+        <ul class="ddlist" id="sockList"></ul>
+      </div>
+    </section>
+
+    <!-- 5) อ่านสเปก -->
+    <div class="sec-head reveal">
+      <h2>อ่านสเปกบนกล่อง CPU ให้เป็น</h2>
+      <p>กดที่แต่ละส่วน เพื่อดูว่าหมายถึงอะไร</p>
+    </div>
+    <section class="neon panel reveal">
+      <p class="lead" style="font-size:.9rem;font-weight:300;color:var(--ice)">ตัวอย่างสเปกที่พบบ่อย</p>
+      <div class="decode-line" id="decode">
+        <button class="dchip on" type="button" data-k="name"><small>ชื่อรุ่น</small>Ryzen 5 5600</button>
+        <button class="dchip" type="button" data-k="ct"><small>คอร์ / เธรด</small>6 Cores / 12 Threads</button>
+        <button class="dchip" type="button" data-k="ghz"><small>ความเร็ว</small>3.5–4.4 GHz</button>
+        <button class="dchip" type="button" data-k="sock"><small>ช่องเสียบ</small>Socket AM4</button>
+        <button class="dchip" type="button" data-k="cache"><small>หน่วยความจำภายใน</small>Cache</button>
+      </div>
+      <div class="info-card" id="decInfo" aria-live="polite"><h3 id="decTitle"></h3><p id="decText"></p></div>
+      <ol class="todo">
+        <li><b>ตรวจ Socket</b> ให้ตรงกับเมนบอร์ด</li>
+        <li><b>ตรวจรุ่น RAM ที่รองรับ</b> เช่น CPU Socket AM5 ใช้คู่กับ RAM DDR5 ส่วน AM4 ใช้ DDR4</li>
+        <li><b>ตรวจระบบระบายความร้อน</b> บางรุ่นมีพัดลมมาในกล่อง บางรุ่นต้องซื้อเพิ่ม</li>
+        <li><b>ตรวจกำลังไฟของ PSU</b> ให้เพียงพอกับ CPU และอุปกรณ์อื่นในเครื่อง</li>
+      </ol>
+    </section>
+
+    <!-- 6) แนะนำสินค้า -->
+    <div class="sec-head reveal">
+      <h2>การแนะนำสินค้า</h2>
+      <p>ตัวอย่าง CPU 3 ระดับ จากงบน้อยไปมาก ระบบจะบอกว่าตรงกับระดับที่แนะนำและ Socket ที่เลือกหรือไม่</p>
+    </div>
+    <div class="pcs reveal" id="pcs"></div>
+    <div class="insight reveal" id="insight"></div>
+    <p class="prod-note reveal">ราคาเป็นราคาอ้างอิงในช่วงที่จัดทำเว็บไซต์ อาจเปลี่ยนแปลงได้ และข้อมูลสินค้าใช้เพื่อประกอบการแนะนำเท่านั้น</p>
+
+    <section class="neon summary reveal" style="margin: 22px 0 70px">
+      <b>สรุป:</b> Intel และ AMD ต่างก็มีประสิทธิภาพสูง ไม่มีค่ายไหนดีที่สุดในทุกด้าน ควรเลือกจากรุ่น CPU ราคา และลักษณะการใช้งานเป็นหลัก พร้อมตรวจว่า Socket ตรงกับเมนบอร์ดเสมอ
+    </section>
+  </div>
+</main>
+
+<div class="fade" id="fade"></div>
+
+<script>
+(function () {
+  var reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  /* ===== เปลี่ยนหน้าแบบ fade ===== */
+  var fade = document.getElementById("fade");
+  requestAnimationFrame(function () { requestAnimationFrame(function () { fade.classList.add("off"); }); });
+  function go(url) {
+    fade.classList.remove("off");
+    setTimeout(function () { window.location.href = url; }, 450);
+  }
+
+  /* ===== ปุ่มกลับ: เอฟเฟกต์กดแล้วย้อนกลับไปหน้า COMPUTER ===== */
+  var back = document.getElementById("back");
+  back.addEventListener("click", function (e) {
+    if (e.ctrlKey || e.metaKey || e.shiftKey || e.button === 1) return;
+    e.preventDefault();
+    var r = back.getBoundingClientRect();
+    var ring = document.createElement("div");
+    ring.className = "ripple";
+    ring.style.width = ring.style.height = "140px";
+    ring.style.left = (r.left + r.width / 2) + "px";
+    ring.style.top = (r.top + r.height / 2) + "px";
+    document.body.appendChild(ring);
+    back.classList.add("pressed");
+    setTimeout(function () { go("computer.html"); }, 150);
+  });
+
+  /* ===== เลื่อนลงแล้วแผงข้อมูลค่อยๆ โผล่ ===== */
+  var items = document.querySelectorAll(".reveal");
+  if ("IntersectionObserver" in window && !reduceMotion) {
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (en) {
+        if (en.isIntersecting) { en.target.classList.add("in"); io.unobserve(en.target); }
+      });
+    }, { threshold: 0.12 });
+    items.forEach(function (el) { io.observe(el); });
+  } else {
+    items.forEach(function (el) { el.classList.add("in"); });
+  }
+
+  /* ===== พื้นหลังอวกาศ (เหมือนหน้าอื่น) ===== */
+  var sc = document.getElementById("stars"), sctx = sc.getContext("2d");
+  var fc = document.getElementById("fx"),    fctx = fc.getContext("2d");
+  var W = 0, H = 0, DPR = 1, stars = [], trail = [], meteors = [];
+  var mouse = { x: -9999, y: -9999, sx: 0, sy: 0, active: false };
+
+  function resize() {
+    DPR = Math.min(window.devicePixelRatio || 1, 2);
+    W = window.innerWidth; H = window.innerHeight;
+    [sc, fc].forEach(function (c) { c.width = W * DPR; c.height = H * DPR; });
+    sctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    fctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    var count = Math.round((W * H) / 3800);
+    stars = [];
+    for (var i = 0; i < count; i++) {
+      var depth = Math.random();
+      stars.push({
+        x: Math.random() * W, y: Math.random() * H,
+        r: 0.4 + depth * 1.5, depth: depth,
+        vx: (0.01 + depth * 0.05) * (Math.random() < .5 ? -1 : 1),
+        vy: (0.008 + depth * 0.04) * (Math.random() < .5 ? -1 : 1),
+        tw: Math.random() * Math.PI * 2, twSpeed: 0.6 + Math.random() * 1.8,
+        hue: Math.random() < 0.2 ? 200 : (Math.random() < 0.15 ? 280 : 45)
+      });
+    }
+  }
+  window.addEventListener("resize", resize);
+  window.addEventListener("pointermove", function (e) {
+    mouse.x = e.clientX; mouse.y = e.clientY; mouse.active = true;
+    if (!reduceMotion && Math.random() < 0.6) {
+      trail.push({
+        x: e.clientX + (Math.random() - .5) * 8, y: e.clientY + (Math.random() - .5) * 8,
+        vx: (Math.random() - .5) * 0.6, vy: (Math.random() - .5) * 0.6 + 0.2,
+        life: 1, r: 1 + Math.random() * 2
+      });
+      if (trail.length > 70) trail.shift();
+    }
+  });
+  window.addEventListener("pointerleave", function () { mouse.active = false; });
+
+  var nextMeteor = performance.now() + 3000 + Math.random() * 3000;
+  function spawnMeteor() {
+    var ang = Math.PI * (0.12 + Math.random() * 0.17);
+    meteors.push({
+      x: W * (0.3 + Math.random() * 0.7), y: Math.random() * H * 0.5,
+      dx: -Math.cos(ang), dy: Math.sin(ang),
+      speed: 11 + Math.random() * 6, len: 70 + Math.random() * 70,
+      life: 0, dur: 0.8 + Math.random() * 0.5
+    });
+  }
+
+  var last = performance.now();
+  function frame(now) {
+    var dt = Math.min((now - last) / 16.67, 3);
+    last = now;
+    var t = now / 1000;
+
+    var tx = mouse.active ? (mouse.x / W - 0.5) : 0;
+    var ty = mouse.active ? (mouse.y / H - 0.5) : 0;
+    mouse.sx += (tx - mouse.sx) * 0.04 * dt;
+    mouse.sy += (ty - mouse.sy) * 0.04 * dt;
+
+    sctx.clearRect(0, 0, W, H);
+
+    if (mouse.active) {
+      var g = sctx.createRadialGradient(mouse.x, mouse.y, 0, mouse.x, mouse.y, 170);
+      g.addColorStop(0, "rgba(140,190,255,0.22)");
+      g.addColorStop(0.4, "rgba(110,90,255,0.10)");
+      g.addColorStop(1, "rgba(0,0,0,0)");
+      sctx.fillStyle = g;
+      sctx.fillRect(mouse.x - 170, mouse.y - 170, 340, 340);
+    }
+
+    for (var i = 0; i < stars.length; i++) {
+      var s = stars[i];
+      if (!reduceMotion) {
+        s.x += s.vx * dt; s.y += s.vy * dt;
+        if (s.x < -5) s.x = W + 5; if (s.x > W + 5) s.x = -5;
+        if (s.y < -5) s.y = H + 5; if (s.y > H + 5) s.y = -5;
+      }
+      var px = s.x - mouse.sx * 40 * s.depth;
+      var py = s.y - mouse.sy * 40 * s.depth;
+      var tw = reduceMotion ? 0.8 : 0.55 + 0.45 * Math.sin(t * s.twSpeed + s.tw);
+      var boost = 0;
+      if (mouse.active) {
+        var dx = px - mouse.x, dy = py - mouse.y, d = Math.sqrt(dx * dx + dy * dy);
+        if (d < 130) boost = 1 - d / 130;
+      }
+      var alpha = Math.min(1, tw * (0.5 + s.depth * 0.5) + boost * 0.6);
+      var size = s.r * (1 + boost * 1.2);
+      sctx.beginPath();
+      sctx.fillStyle = "hsla(" + s.hue + ",90%," + (80 + boost * 15) + "%," + alpha + ")";
+      sctx.shadowColor = "hsla(" + s.hue + ",100%,80%,1)";
+      sctx.shadowBlur = 4 + size * 3 + boost * 10;
+      sctx.arc(px, py, size, 0, Math.PI * 2);
+      sctx.fill();
+    }
+    sctx.shadowBlur = 0;
+
+    if (!reduceMotion) {
+      if (now > nextMeteor) { spawnMeteor(); nextMeteor = now + 5000 + Math.random() * 7000; }
+      for (var m = meteors.length - 1; m >= 0; m--) {
+        var mt = meteors[m];
+        mt.x += mt.dx * mt.speed * dt; mt.y += mt.dy * mt.speed * dt;
+        mt.life += (dt * 16.67 / 1000) / mt.dur;
+        if (mt.life >= 1) { meteors.splice(m, 1); continue; }
+        var a = Math.sin(mt.life * Math.PI) * 0.85;
+        var tailX = mt.x - mt.dx * mt.len, tailY = mt.y - mt.dy * mt.len;
+        var lg = sctx.createLinearGradient(tailX, tailY, mt.x, mt.y);
+        lg.addColorStop(0, "rgba(255,255,255,0)");
+        lg.addColorStop(1, "rgba(235,245,255," + a + ")");
+        sctx.strokeStyle = lg; sctx.lineWidth = 1.1; sctx.lineCap = "round";
+        sctx.beginPath(); sctx.moveTo(tailX, tailY); sctx.lineTo(mt.x, mt.y); sctx.stroke();
+      }
+    }
+
+    fctx.clearRect(0, 0, W, H);
+    for (var k = trail.length - 1; k >= 0; k--) {
+      var p = trail[k];
+      p.x += p.vx * dt; p.y += p.vy * dt; p.life -= 0.025 * dt;
+      if (p.life <= 0) { trail.splice(k, 1); continue; }
+      fctx.beginPath();
+      fctx.fillStyle = "rgba(200,225,255," + (p.life * 0.8) + ")";
+      fctx.shadowColor = "rgba(150,200,255,1)"; fctx.shadowBlur = 8;
+      fctx.arc(p.x, p.y, p.r * p.life, 0, Math.PI * 2);
+      fctx.fill();
+    }
+    fctx.shadowBlur = 0;
+
+    requestAnimationFrame(frame);
+  }
+  resize();
+  requestAnimationFrame(frame);
+})();
+</script>
+<script>
+/* ===== หน้า CPU ===== */
+(function () {
+  var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  function $(id) { return document.getElementById(id); }
+  function clearAnim(e) { e.style.animation = "none"; void e.offsetWidth; e.style.animation = ""; }
+  function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; }
+
+  /* ข้อมูลสินค้า (รุ่น สเปก และราคาตามที่ผู้จัดทำระบุ) */
+  var products = [
+    { b: "ระดับ 1 · งบน้อย", name: "AMD 100-100000927BOX ไรเซน 5 5600 เฮกซา-คอร์ 3.5 GHz", ct: "6 Cores / 12 Threads", ghz: "3.5–4.4 GHz", boost: 4.4, socket: "AM4", level: 1, price: 4890, tc: "74, 222, 128", desc: "เหมาะกับงานทั่วไป เล่นเกม และเรียนออนไลน์" },
+    { b: "ระดับ 2 · งบปานกลาง", name: "CPU AMD AM5 Ryzen 7 9700X", ct: "8 Cores / 16 Threads", ghz: "3.8–5.5 GHz", boost: 5.5, socket: "AM5", level: 2, price: 12390, tc: "70, 170, 255", desc: "เหมาะกับเล่นเกม งานตัดต่อ และทำงานหลายโปรแกรม" },
+    { b: "ระดับ 3 · งบสูง", name: "CPU AMD AM5 Ryzen 7 9800X3D", ct: "8 Cores / 16 Threads", ghz: "4.7–5.2 GHz", boost: 5.2, socket: "AM5", level: 3, price: 17990, tc: "170, 110, 255", desc: "เหมาะกับการเล่นเกมประสิทธิภาพสูงและงานหนัก" }
+  ];
+
+  /* ---- 1) ที่ปรึกษา ---- */
+  var recTexts = {
+    1: "ระดับ 1 เหมาะกับงานเอกสาร เรียนออนไลน์ และเล่นเกมทั่วไป ประมาณ 6 คอร์ก็เพียงพอ",
+    2: "ระดับ 2 เหมาะกับตัดต่อวิดีโอและเปิดหลายโปรแกรมพร้อมกัน ประมาณ 8 คอร์ 16 เธรด กำลังดี",
+    3: "ระดับ 3 เหมาะกับเล่นเกมจริงจัง สตรีมเกม และงานหนักอย่าง 3D / เรนเดอร์ ควรเลือกรุ่นความเร็วสูง และถ้าเล่นเกมเป็นหลักให้ดูรุ่น X3D"
+  };
+  var LIT = { 1: 6, 2: 8, 3: 12 };
+  var tasks = document.querySelectorAll("#tasks .pill"), lads = document.querySelectorAll(".lad"), cells = document.querySelectorAll(".corecell");
+  var rec = 1;
+  function updateRec() {
+    var mx = 1, n = 0;
+    tasks.forEach(function (t) { if (t.getAttribute("aria-pressed") === "true") { n++; mx = Math.max(mx, parseInt(t.getAttribute("data-l"), 10)); } });
+    rec = mx;
+    lads.forEach(function (l) { l.classList.toggle("on", parseInt(l.getAttribute("data-l"), 10) === rec); });
+    cells.forEach(function (c, i) { c.classList.toggle("on", i < LIT[rec]); });
+    $("x3d").classList.toggle("on", rec === 3);
+    $("recoBig").textContent = "แนะนำ ระดับ " + rec;
+    $("recoText").textContent = (n === 0 ? "ยังไม่ได้เลือกการใช้งาน เริ่มต้นที่ระดับ 1 ได้ " : "") + recTexts[rec];
+    clearAnim($("recoInfo"));
+    renderCards();
+  }
+  tasks.forEach(function (t) {
+    t.addEventListener("click", function () {
+      var on = t.getAttribute("aria-pressed") !== "true";
+      t.setAttribute("aria-pressed", on ? "true" : "false"); t.classList.toggle("on", on); updateRec();
+    });
+  });
+
+  /* ---- 2) Core / Thread ---- */
+  var COUNTS = [2, 4, 6, 8, 12, 16];
+  var coreText = {
+    2:  "2 คอร์ เหมาะกับงานเบามาก เช่น เปิดเว็บและงานเอกสารพื้นฐาน ปัจจุบันถือว่าน้อย",
+    4:  "4 คอร์ พอสำหรับงานเอกสาร เว็บ และดูหนัง",
+    6:  "6 คอร์ ลงตัวสำหรับคนส่วนใหญ่ เล่นเกมและเปิดหลายโปรแกรมได้ดี",
+    8:  "8 คอร์ เหมาะกับเล่นเกมจริงจัง ตัดต่อวิดีโอ และทำงานหลายอย่างพร้อมกัน",
+    12: "12 คอร์ เหมาะกับงานตัดต่อหนัก งาน 3D และการสตรีมไปพร้อมกับเล่นเกม",
+    16: "16 คอร์ เหมาะกับงานเรนเดอร์และงานมืออาชีพที่ใช้หลายคอร์พร้อมกัน"
+  };
+  var grid = $("coreGrid"), coreEls = [];
+  for (var i = 0; i < 16; i++) {
+    var c = el("div", "core"); c.style.setProperty("--d", (i * 0.15) + "s");
+    c.appendChild(el("b", "", String(i + 1))); c.appendChild(el("i", "th")); c.appendChild(el("i", "th"));
+    grid.appendChild(c); coreEls.push(c);
+  }
+  var sl = $("slider");
+  function updateCores() {
+    var n = COUNTS[parseInt(sl.value, 10)];
+    coreEls.forEach(function (c, i) { c.classList.toggle("on", i < n); });
+    $("ctNum").textContent = n; $("ctTh").textContent = (n * 2) + " Thread";
+    $("coreText").textContent = coreText[n]; clearAnim($("coreInfo"));
+  }
+  sl.addEventListener("input", updateCores); updateCores();
+
+  /* ---- 3) Intel vs AMD ---- */
+  var cardI = document.querySelector(".vsc.intel"), cardA = document.querySelector(".vsc.amd");
+  var uses = {
+    general: { i: "จุดเด่น: การทำงานทั่วไป และมีรุ่นให้เลือกหลายระดับ", a: "จุดเด่น: มีรุ่นให้เลือกหลายระดับ และคุ้มค่าในหลายรุ่น", t: "งานทั่วไป ทั้งสองค่ายตอบโจทย์ได้ดี ให้เลือกจากรุ่น ราคา และ Socket ที่เมนบอร์ดรองรับ" },
+    game:    { i: null, a: "จุดเด่น: ประสิทธิภาพการเล่นเกมในรุ่น X3D", t: "เล่นเกม AMD รุ่น X3D มีจุดเด่นด้านเกม ส่วน Intel ก็เล่นเกมได้ดีในรุ่นที่เหมาะสม ควรเทียบรุ่นและราคาประกอบกัน" },
+    heavy:   { i: "จุดเด่น: งานประมวลผล", a: "จุดเด่น: หลายรุ่นให้คอร์เยอะในราคาคุ้มค่า", t: "ตัดต่อและงานหนัก ให้ดูจำนวนคอร์ ความเร็ว และรุ่นที่เหมาะกับโปรแกรมที่ใช้ ทั้งสองค่ายมีรุ่นให้เลือกหลายระดับ" },
+    budget:  { i: null, a: "จุดเด่น: ความคุ้มค่าในหลายรุ่น", t: "งบจำกัด AMD มีจุดเด่นเรื่องความคุ้มค่าในหลายรุ่น แต่ Intel ก็มีรุ่นราคาประหยัดให้เลือก ควรเทียบราคาปัจจุบันก่อนซื้อ" }
+  };
+  function setCard(card, text) {
+    var has = !!text;
+    card.classList.toggle("has-adv", has); card.classList.toggle("no-adv", !has);
+    card.querySelector(".reason").textContent = text || "";
+  }
+  var uBtns = document.querySelectorAll("#vsPills .pill");
+  function showUse(k) {
+    uBtns.forEach(function (b) { b.classList.toggle("on", b.getAttribute("data-u") === k); });
+    setCard(cardI, uses[k].i); setCard(cardA, uses[k].a);
+    $("verdict").textContent = uses[k].t; clearAnim($("verdict"));
+  }
+  uBtns.forEach(function (b) { b.addEventListener("click", function () { showUse(b.getAttribute("data-u")); }); });
+  showUse("general");
+
+  /* ---- 4) Socket ---- */
+  var socks = {
+    AM4: { t: "Socket AM4 (AMD)", list: ["Socket รุ่นก่อนของ AMD ใช้กับ Ryzen รุ่นก่อนหน้า เช่น Ryzen 5 5600", "โดยทั่วไปใช้คู่กับ RAM DDR4", "เมนบอร์ดและ CPU รุ่นนี้ราคาประหยัดกว่ารุ่นใหม่"] },
+    AM5: { t: "Socket AM5 (AMD)", list: ["Socket รุ่นใหม่ของ AMD ใช้กับ Ryzen ซีรีส์ใหม่ เช่น Ryzen 7 9700X และ 9800X3D", "ใช้คู่กับ RAM DDR5 เท่านั้น", "เหมาะกับคนที่ต้องการแพลตฟอร์มใหม่และอัปเกรดต่อได้"] },
+    LGA: { t: "Socket ของ Intel (LGA)", list: ["ตัวอย่างที่พบบ่อย ได้แก่ LGA 1200, LGA 1700 และ LGA 1851", "ใช้กับ CPU Intel Core เท่านั้น ใช้สลับกับ AMD ไม่ได้", "CPU ในรายการแนะนำนี้เป็นของ AMD จึงไม่รองรับกับ Socket นี้"] }
+  };
+  var sock = "AM5", sBtns = document.querySelectorAll("#sockTabs .pill");
+  function showSock(k) {
+    sock = k;
+    sBtns.forEach(function (b) { b.classList.toggle("on", b.getAttribute("data-s") === k); });
+    $("sockTitle").textContent = socks[k].t;
+    var ul = $("sockList"); ul.textContent = ""; socks[k].list.forEach(function (x) { ul.appendChild(el("li", "", x)); });
+    clearAnim($("sockInfo")); renderCards();
+  }
+  sBtns.forEach(function (b) { b.addEventListener("click", function () { showSock(b.getAttribute("data-s")); }); });
+
+  /* ---- 5) อ่านสเปก ---- */
+  var dec = {
+    name:  { t: "Ryzen 5 5600 — ชื่อรุ่น", d: "Ryzen คือตระกูล CPU ของ AMD (ฝั่ง Intel คือ Core) เลข 5 บอกระดับของรุ่น (3 / 5 / 7 / 9 ยิ่งมากโดยทั่วไปยิ่งแรง) ส่วน 5600 คือรหัสรุ่น ตัวอักษรท้ายบอกแนวทาง เช่น X เน้นความเร็ว และ X3D คือรุ่นที่เพิ่ม Cache ขนาดใหญ่เพื่อช่วยด้านการเล่นเกม" },
+    ct:    { t: "6 Cores / 12 Threads — คอร์และเธรด", d: "Core คือจำนวนแกนประมวลผล ส่วน Thread คือจำนวนชุดคำสั่งที่ประมวลผลได้พร้อมกัน ยิ่งมากยิ่งทำงานหลายอย่างพร้อมกันได้ดี แต่ไม่ได้แปลว่าแรงกว่าเสมอไป" },
+    ghz:   { t: "3.5–4.4 GHz — ความเร็ว", d: "GHz คือความเร็วในการทำงานของ CPU ตัวเลขแรกมักเป็นความเร็วพื้นฐาน ตัวเลขหลังคือความเร็วสูงสุดเมื่อต้องการ (Boost) ยิ่งสูงโดยทั่วไปยิ่งตอบสนองไว" },
+    sock:  { t: "Socket AM4 — ช่องเสียบ CPU", d: "Socket คือรูปแบบช่องเสียบ CPU บนเมนบอร์ด ต้องตรงกันเท่านั้นจึงติดตั้งและใช้งานได้ ถ้าซื้อ CPU กับเมนบอร์ดคนละ Socket จะใช้ด้วยกันไม่ได้" },
+    cache: { t: "Cache — หน่วยความจำความเร็วสูงในตัว CPU", d: "Cache คือหน่วยความจำความเร็วสูงภายใน CPU เก็บข้อมูลที่ใช้บ่อยเพื่อให้เข้าถึงได้เร็ว โดยทั่วไปยิ่งมากยิ่งช่วยในงานบางประเภท เช่น เกม รุ่น X3D ของ AMD จึงเพิ่ม Cache ขนาดใหญ่เป็นจุดเด่น" }
+  };
+  var dch = document.querySelectorAll("#decode .dchip");
+  function showDec(k) {
+    dch.forEach(function (c) { c.classList.toggle("on", c.getAttribute("data-k") === k); });
+    $("decTitle").textContent = dec[k].t; $("decText").textContent = dec[k].d; clearAnim($("decInfo"));
+  }
+  dch.forEach(function (c) { c.addEventListener("click", function () { showDec(c.getAttribute("data-k")); }); });
+  showDec("name");
+
+  /* ---- 6) แถวสินค้า ---- */
+  var box = $("pcs"), maxB = 0, cardEls = [], built = false;
+  products.forEach(function (p) { maxB = Math.max(maxB, p.boost); });
+  function money(n) { return n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+  function buildCards() {
+    products.forEach(function (p) {
+      var wrap = el("div", "pc-wrap"), a = el("article", "neon pc"); a.style.setProperty("--tc", p.tc);
+      var lv = el("div", "lv");
+      lv.appendChild(el("span", "tg", p.b)); lv.appendChild(el("div", "cost", "฿" + money(p.price))); lv.appendChild(el("small", "", "ราคาอ้างอิง"));
+      a.appendChild(lv);
+      var mid = el("div");
+      mid.appendChild(el("h4", "", "สินค้าที่แนะนำ")); mid.appendChild(el("h3", "", p.name));
+      var flags = el("div", "flags"); mid.appendChild(flags); mid.appendChild(el("p", "desc2", p.desc)); a.appendChild(mid);
+      var right = el("div");
+      right.appendChild(el("h4", "", "สเปก"));
+      var ul = el("ul", "sp");
+      [["คอร์ / เธรด", p.ct], ["ความเร็ว", p.ghz], ["Socket", p.socket]].forEach(function (r) {
+        var li = el("li", "", r[0] + " "); li.appendChild(el("b", "", r[1])); ul.appendChild(li);
+      });
+      right.appendChild(ul);
+      var gb = el("div", "gb"); var top = el("div", "t"); top.appendChild(el("span", "", "ความเร็วสูงสุด")); top.appendChild(el("span", "", p.boost + " GHz"));
+      gb.appendChild(top); var bar = el("div", "mbar"); var fill = el("i"); fill.setAttribute("data-w", Math.round(p.boost / maxB * 100)); bar.appendChild(fill); gb.appendChild(bar); right.appendChild(gb);
+      a.appendChild(right);
+      wrap.appendChild(a); box.appendChild(wrap); cardEls.push({ card: a, flags: flags, fill: fill });
+    });
+    setTimeout(function () { cardEls.forEach(function (c) { c.fill.style.width = c.fill.getAttribute("data-w") + "%"; }); }, 500);
+    $("insight").textContent = "จากสเปกที่ระบุ: ระดับ 2 และระดับ 3 มี 8 คอร์ 16 เธรดเท่ากัน ต่างกันที่ระดับ 3 เป็นรุ่น X3D ซึ่งเน้นประสิทธิภาพการเล่นเกม จึงเหมาะกับคนที่เล่นเกมเป็นหลัก มากกว่าคนที่ต้องการแค่จำนวนคอร์ ส่วนระดับ 1 ใช้ Socket AM4 รุ่นก่อน ราคาประหยัดกว่า";
+    built = true;
+  }
+  function renderCards() {
+    if (!built) return;
+    cardEls.forEach(function (c, i) {
+      var p = products[i], fit = p.socket === sock;
+      c.flags.textContent = "";
+      var f1;
+      if (p.level === rec) f1 = el("div", "flag ok", "✔ ตรงกับระดับที่แนะนำ (ระดับ " + rec + ")");
+      else if (p.level < rec) f1 = el("div", "flag warn", "อาจไม่พอสำหรับงานที่เลือก (แนะนำระดับ " + rec + ")");
+      else f1 = el("div", "flag", "แรงกว่าที่แนะนำ (ระดับ " + rec + ") เผื่อใช้งานในอนาคต");
+      c.flags.appendChild(f1);
+      var f2;
+      if (fit) f2 = el("div", "flag ok", "✔ ใช้กับเมนบอร์ด Socket " + p.socket + " ได้");
+      else if (sock === "LGA") f2 = el("div", "flag bad", "✖ ใช้ไม่ได้ Socket ของ Intel (LGA) ไม่รองรับ CPU AMD");
+      else f2 = el("div", "flag bad", "✖ ใช้ไม่ได้ เมนบอร์ด " + sock + " ต้องใช้ CPU Socket " + sock + " (รุ่นนี้ใช้ " + p.socket + ")");
+      c.flags.appendChild(f2);
+      c.card.classList.toggle("match", fit && p.level === rec);
+    });
+  }
+  buildCards();
+  showSock("AM5");
+  updateRec();
+})();
+</script>
+</body>
+</html>
